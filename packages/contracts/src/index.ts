@@ -35,6 +35,7 @@ export {
   getBindingPath,
   resolveBinding,
   resolveBindingText,
+  resolveText,
   resolveCellText,
 } from './renderer/binding';
 export { evaluateVisibility } from './renderer/visibility';

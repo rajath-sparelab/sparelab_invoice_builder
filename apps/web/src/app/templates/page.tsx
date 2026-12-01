@@ -47,7 +47,7 @@ export default function TemplatesPage() {
 
   if (loading) {
     return (
-      <main className="space-y-6">
+      <main className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row gap-6 items-start justify-between">
           <div className="flex-1 space-y-2">
             <h1 className="text-2xl font-bold tracking-tight">Templates</h1>
@@ -68,7 +68,7 @@ export default function TemplatesPage() {
 
   if (error) {
     return (
-      <main className="space-y-6">
+      <main className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row gap-6 items-start justify-between">
           <div className="flex-1 space-y-2">
             <h1 className="text-2xl font-bold tracking-tight">Templates</h1>
@@ -80,8 +80,8 @@ export default function TemplatesPage() {
             <Plus className="mr-2 h-4 w-4" /> Create Template
           </Button>
         </div>
-        <Card className="p-6">
-          <CardContent>
+        <Card>
+          <CardContent className="pt-6">
             <p className="text-destructive">{error}</p>
             <Button variant="outline" onClick={fetchTemplates} className="mt-4">
               Try again
@@ -93,7 +93,7 @@ export default function TemplatesPage() {
   }
 
   return (
-    <main className="space-y-6">
+    <main className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <div className="flex flex-col lg:flex-row gap-6 items-start justify-between">
         <div className="flex-1 space-y-2">
           <h1 className="text-2xl font-bold tracking-tight">Templates</h1>
@@ -107,19 +107,19 @@ export default function TemplatesPage() {
       </div>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+        <CardHeader className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
           <CardTitle>Filters</CardTitle>
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <input
               id="template-search"
               placeholder="Search by name"
-              className="flex-1 h-8 px-3 text-sm border border-input rounded-lg"
+              className="h-9 w-full px-3 text-sm border border-input rounded-lg bg-background focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 sm:w-56"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
             <select
               id="template-doctype"
-              className="h-8 px-3 text-sm border border-input rounded-lg bg-background"
+              className="h-9 w-full px-3 text-sm border border-input rounded-lg bg-background focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 sm:w-48"
               value={docTypeFilter}
               onChange={(e) => setDocTypeFilter(e.target.value)}
             >
@@ -132,7 +132,7 @@ export default function TemplatesPage() {
             </select>
             <select
               id="template-status"
-              className="h-8 px-3 text-sm border border-input rounded-lg bg-background"
+              className="h-9 w-full px-3 text-sm border border-input rounded-lg bg-background focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 sm:w-48"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
@@ -149,8 +149,15 @@ export default function TemplatesPage() {
               <p className="text-muted-foreground">
                 No templates match your filters.
               </p>
-              {!search || !docTypeFilter || !statusFilter ? (
-                <Button onClick={fetchTemplates} className="mt-4">
+              {search || docTypeFilter || statusFilter ? (
+                <Button
+                  onClick={() => {
+                    setSearch('');
+                    setDocTypeFilter('');
+                    setStatusFilter('');
+                  }}
+                  className="mt-4"
+                >
                   Clear filters
                 </Button>
               ) : (

@@ -22,7 +22,7 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-4xl border border-transparent text-xs font-medium whitespace-nowrap transition-all',
+        'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-transparent text-xs font-medium whitespace-nowrap transition-all',
         VARIANT_CLASSES[variant],
         className,
       )}

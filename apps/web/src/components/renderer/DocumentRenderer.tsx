@@ -7,6 +7,7 @@ import {
   DEFAULT_MARGINS,
   evaluateVisibility,
 } from '@sparelab/contracts';
+import { toStyle } from './utils';
 import { RenderBlockElement } from './blocks';
 
 interface DocumentRendererProps {
@@ -15,19 +16,9 @@ interface DocumentRendererProps {
 }
 
 /**
- * Renders a full document from a template configuration and document data.
- *
- * Layout:
- *   - One page per section (pages break between them), sized per config (A4
- *     default) with margins.
- *   - Header and footer blocks render on every page.
- *   - Sections render in order; `visible`/`visibleWhen` are honoured.
- *   - Block ordering and configured styling are preserved.
- *
- * This is a presentational, React-renderer-only component. It contains no
- * editor-specific UI (no selection, dragging, or property controls) and shares
- * its page layout constants with the server-side renderer via
- * @sparelab/contracts.
+ * Presentational paginated renderer. Each visible section becomes one page;
+ * configured headers and footers share the page's margins without consuming
+ * the full page height, so nothing is clipped.
  */
 export function DocumentRenderer({
   config,
@@ -38,87 +29,80 @@ export function DocumentRenderer({
     orientation: 'portrait',
     margins: DEFAULT_MARGINS,
   };
-  const { width, height, pageWidth, pageHeight } = contentBox(
-    page.size,
-    page.orientation,
+  const { pageWidth, pageHeight } = contentBox(
+    page.size as Parameters<typeof contentBox>[0],
+    page.orientation as 'portrait' | 'landscape',
     page.margins,
   );
 
   const pageStyle: React.CSSProperties = {
     width: `${pageWidth}px`,
     height: `${pageHeight}px`,
+    flexShrink: 0,
     margin: '0 auto 24px',
+    padding: `${page.margins.top}px ${page.margins.right}px ${page.margins.bottom}px ${page.margins.left}px`,
+    boxSizing: 'border-box',
     background: '#fff',
+    color: '#171717',
     position: 'relative',
     overflow: 'hidden',
-    pageBreakAfter: 'always',
+    display: 'flex',
+    flexDirection: 'column',
+    boxShadow: '0 12px 40px rgba(15, 23, 42, 0.12)',
   };
 
-  const contentStyle: React.CSSProperties = {
-    padding: `${page.margins.top}px ${page.margins.right}px ${page.margins.bottom}px ${page.margins.left}px`,
-    width: `${width}px`,
-    minHeight: `${height}px`,
-    boxSizing: 'border-box',
-  };
-
-  const headerBlocks = config.header?.blocks ?? [];
-  const footerBlocks = config.footer?.blocks ?? [];
-
-  const renderHeader = () => (
-    <div style={contentStyle} className="mb-6">
-      {headerBlocks.map((block) => (
-        <React.Fragment key={block.id}>
-          <RenderBlockElement block={block} data={data} />
-        </React.Fragment>
-      ))}
-    </div>
+  const headerBlocks = (config.header?.blocks ?? []).filter(
+    (block) =>
+      block.visible !== false &&
+      (!block.visibleWhen || evaluateVisibility(data, block.visibleWhen)),
+  );
+  const footerBlocks = (config.footer?.blocks ?? []).filter(
+    (block) =>
+      block.visible !== false &&
+      (!block.visibleWhen || evaluateVisibility(data, block.visibleWhen)),
   );
 
-  const renderFooter = () => (
-    <div style={contentStyle} className="mt-6 pt-4 border-t border-muted/30">
-      {footerBlocks.map((block) => (
-        <React.Fragment key={block.id}>
-          <RenderBlockElement block={block} data={data} />
-        </React.Fragment>
-      ))}
-    </div>
-  );
-
-  const renderSection = (section: TemplateConfiguration['sections'][number]) => {
-    const visible =
-      section.visible !== false &&
-      (!section.visibleWhen ||
-        evaluateVisibility(data, section.visibleWhen));
-    if (!visible) return null;
-    return (
-      <React.Fragment key={section.id}>
-        {section.blocks.map((block) => {
-          if (
-            block.visible === false ||
-            (block.visibleWhen &&
-              !evaluateVisibility(data, block.visibleWhen))
-          ) {
-            return null;
-          }
-          return (
-            <React.Fragment key={block.id}>
-              <RenderBlockElement block={block} data={data} />
-            </React.Fragment>
-          );
-        })}
+  const renderBlocks = (blocks: TemplateConfiguration['sections'][number]['blocks']) =>
+    blocks.map((block) => (
+      <React.Fragment key={block.id}>
+        <RenderBlockElement block={block} data={data} />
       </React.Fragment>
+    ));
+
+  const visibleSections = config.sections.filter(
+    (section) =>
+      section.visible !== false &&
+      (!section.visibleWhen || evaluateVisibility(data, section.visibleWhen)),
+  );
+
+  if (visibleSections.length === 0) {
+    return (
+      <div className="mx-auto w-full max-w-md rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">
+        This template has no visible sections.
+      </div>
     );
-  };
+  }
 
   return (
-    <div className="flex flex-col items-center gap-4 text-muted-foreground">
-      {config.sections.map((section, pageIndex) => (
+    <div className="flex min-w-max flex-col items-center gap-4 pb-4">
+      {visibleSections.map((section, pageIndex) => (
         <div key={`page-${pageIndex}`} style={pageStyle}>
-          {config.header && headerBlocks.length > 0 && renderHeader()}
-          <div className="relative" style={contentStyle}>
-            {renderSection(section)}
+          {headerBlocks.length > 0 && (
+            <div className="shrink-0 border-b border-slate-200 pb-3">
+              {renderBlocks(headerBlocks)}
+            </div>
+          )}
+          <div
+            className="min-h-0 flex-1 overflow-hidden pt-3"
+            style={toStyle(section.style)}
+          >
+            {renderBlocks(section.blocks)}
           </div>
-          {config.footer && footerBlocks.length > 0 && renderFooter()}
+          {footerBlocks.length > 0 && (
+            <div className="shrink-0 border-t border-slate-200 pt-3">
+              {renderBlocks(footerBlocks)}
+            </div>
+          )}
         </div>
       ))}
     </div>

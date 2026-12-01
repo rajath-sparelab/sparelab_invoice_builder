@@ -62,7 +62,7 @@ export default function NewTemplatePage() {
   };
 
   return (
-    <main className="space-y-6">
+    <main className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <div className="flex flex-col lg:flex-row gap-6 items-start justify-between">
         <div className="flex-1 space-y-2">
           <h1 className="text-2xl font-bold tracking-tight">Create Template</h1>
@@ -89,7 +89,7 @@ export default function NewTemplatePage() {
                 id="template-name"
                 type="text"
                 placeholder="e.g. Standard Invoice"
-                className="h-8 px-3 text-sm border border-input rounded-lg focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="h-8 px-3 text-sm border border-input rounded-lg focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
                 value={values.name}
                 onChange={(e) => setValues({ ...values, name: e.target.value })}
               />
@@ -106,7 +106,7 @@ export default function NewTemplatePage() {
                 id="template-description"
                 placeholder="What kind of documents will this template generate?"
                 rows={3}
-                className="h-24 px-3 text-sm border border-input rounded-lg focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="h-24 px-3 text-sm border border-input rounded-lg focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
                 value={values.description}
                 onChange={(e) => setValues({ ...values, description: e.target.value })}
               />
@@ -121,7 +121,7 @@ export default function NewTemplatePage() {
               </label>
               <select
                 id="template-doctype"
-                className="h-10 px-3 text-sm border border-input rounded-lg bg-background focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="h-10 px-3 text-sm border border-input rounded-lg bg-background focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
                 value={values.documentType}
                 onChange={(e) => setValues({ ...values, documentType: e.target.value })}
               >
@@ -138,16 +138,16 @@ export default function NewTemplatePage() {
             </div>
 
             {submitError && (
-              <div className="col-span-full rounded-lg border border-destructive/50 bg-destructive/50 p-3 text-destructive text-sm">
+              <div className="col-span-full rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
                 {submitError}
               </div>
             )}
 
-            <div className="col-span-full flex justify-end gap-2">
-              <Button variant="outline" onClick={() => router.back()}>
+            <div className="col-span-full flex flex-col-reverse justify-end gap-2 sm:flex-row">
+              <Button type="button" variant="outline" onClick={() => router.back()}>
                 Cancel
               </Button>
-              <Button onClick={!loading ? handleSubmit : undefined}>
+              <Button type="submit" disabled={loading}>
                 {loading ? 'Creating…' : 'Create template'}
               </Button>
             </div>

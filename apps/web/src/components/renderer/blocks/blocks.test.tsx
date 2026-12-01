@@ -1,4 +1,3 @@
-import { describe, it, expect } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 import { TextBlock } from './TextBlock';
 import { ImageBlock } from './ImageBlock';
@@ -27,6 +26,16 @@ describe('TextBlock', () => {
       />,
     );
     expect(screen.getByText('Acme Traders')).toBeInTheDocument();
+  });
+
+  it('resolves inline bindings inside content', () => {
+    render(
+      <TextBlock
+        block={{ id: 'b1', content: 'Bill to: {{customerName}}' } as any}
+        data={DATA}
+      />,
+    );
+    expect(screen.getByText('Bill to: Acme Traders')).toBeInTheDocument();
   });
 
   it('renders nothing for a missing binding', () => {
@@ -125,6 +134,21 @@ describe('TableBlock', () => {
     );
     expect(screen.getAllByText('Widget').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('2')).toBeInTheDocument();
+  });
+
+  it('resolves nested collection paths', () => {
+    render(
+      <TableBlock
+        block={{
+          id: 'b1',
+          repeat: '{{seller.items}}',
+          columns: [{ id: 'c1', header: 'Item', key: 'item' }],
+          rows: [],
+        } as any}
+        data={{ seller: { items: [{ item: 'Nested Widget' }] } }}
+      />,
+    );
+    expect(screen.getByText('Nested Widget')).toBeInTheDocument();
   });
 
   it('renders no items message when the collection is empty', () => {

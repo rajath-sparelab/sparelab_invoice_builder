@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { apiService } from '@/services/api';
@@ -25,6 +25,16 @@ export function PublishDialog({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!open) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !loading) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, loading, onClose]);
+
   const handlePublish = async () => {
     setLoading(true);
     setError(null);
@@ -44,10 +54,21 @@ export function PublishDialog({
   if (!open) return null;
 
   return (
-    <Card className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-      <Card className="w-full max-w-md bg-background shadow-lg">
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
+      onClick={() => {
+        if (!loading) onClose();
+      }}
+    >
+      <Card
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="publish-dialog-title"
+        className="w-full max-w-md bg-card shadow-xl"
+        onClick={(event) => event.stopPropagation()}
+      >
         <CardHeader>
-          <CardTitle>Publish version v{versionNumber}</CardTitle>
+          <CardTitle id="publish-dialog-title">Publish version v{versionNumber}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">
@@ -55,20 +76,20 @@ export function PublishDialog({
             This action cannot be undone from this screen.
           </p>
           {error && (
-            <div className="rounded-lg border border-destructive/50 bg-destructive/50 p-3 text-destructive text-sm">
+            <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
               {error}
             </div>
           )}
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={!loading ? onClose : undefined}>
+          <div className="flex flex-col-reverse justify-end gap-2 sm:flex-row">
+            <Button variant="outline" onClick={onClose} disabled={loading}>
               Cancel
             </Button>
-            <Button onClick={!loading ? handlePublish : undefined}>
-              {loading ? 'Publishing...' : 'Publish'}
+            <Button onClick={handlePublish} disabled={loading}>
+              {loading ? 'Publishing…' : 'Publish'}
             </Button>
           </div>
         </CardContent>
       </Card>
-    </Card>
+    </div>
   );
 }

@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Plus, Trash2, Copy as CopyIcon, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { apiService } from '@/services/api';
 import { validateTemplateConfiguration, type TemplateConfiguration } from '@sparelab/contracts';
 import { BlockLibrary } from '@/components/editor/BlockLibrary';
@@ -12,7 +11,6 @@ import { DocumentCanvas } from '@/components/editor/DocumentCanvas';
 import { PropertiesEditor } from '@/components/editor/PropertiesEditor';
 import { EditorToolbar } from '@/components/editor/EditorToolbar';
 import { LivePreview } from '@/components/renderer/LivePreview';
-import { cn } from '@/lib/utils';
 
 interface EditorBlock {
   id: string;
@@ -36,10 +34,6 @@ interface EditorSection {
   blocks: EditorBlock[];
   style?: Record<string, string | number | boolean>;
   visible?: boolean;
-}
-
-interface EditorPageProps {
-  params: Promise<{ id: string }>;
 }
 
 const NEW_BLOCK_ID_PREFIX = 'block-';
@@ -82,8 +76,8 @@ function createBlock(type: EditorBlock['type']): EditorBlock {
     case 'table':
       return {
         ...base,
-        columns: [],
-        rows: [],
+        columns: [{ id: 'col-1', header: 'Column 1', key: 'column1' }],
+        rows: [['']],
         repeat: undefined,
       };
     case 'divider':
@@ -120,11 +114,13 @@ function findBlock(
   return null;
 }
 
-export default async function TemplateEditorPage({ params }: EditorPageProps) {
-  const { id: templateId } = await params;
+export default function TemplateEditorPage() {
+  const params = useParams<{ id: string }>();
+  const templateId = params.id;
   const router = useRouter();
 
   const [configuration, setConfiguration] = useState<TemplateConfiguration | null>(null);
+  const [templateName, setTemplateName] = useState('document');
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
   const [undoStack, setUndoStack] = useState<TemplateConfiguration[]>([]);
@@ -136,6 +132,8 @@ export default async function TemplateEditorPage({ params }: EditorPageProps) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [previewEnabled, setPreviewEnabled] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const [pageSettingsOpen, setPageSettingsOpen] = useState(false);
 
   const sections = useMemo(
     () => (configuration?.sections ?? []).map((s) => ({
@@ -183,12 +181,19 @@ export default async function TemplateEditorPage({ params }: EditorPageProps) {
     setRedoStack([]);
   }, []);
 
+  const selectItem = useCallback((blockId: string | null, sectionId: string | null) => {
+    setSelectedBlockId(blockId);
+    setSelectedSectionId(sectionId);
+    setPageSettingsOpen(false);
+  }, []);
+
   const loadTemplate = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const response = await apiService.getTemplate(templateId);
       const template = response.data;
+      setTemplateName(template.name);
       const latest = template.currentVersion;
       let config: TemplateConfiguration;
 
@@ -220,12 +225,12 @@ export default async function TemplateEditorPage({ params }: EditorPageProps) {
   // ---- Configuration mutations ----
 
   const setConfigurationWithSnapshot = useCallback(
-    (next: TemplateConfiguration | ((prev: TemplateConfiguration) => TemplateConfiguration)) => {
-      setConfiguration((prev) => {
-        const current = prev as TemplateConfiguration;
+    (next: TemplateConfiguration | ((_prev: TemplateConfiguration) => TemplateConfiguration)) => {
+      setConfiguration((_prev) => {
+        const current = _prev as TemplateConfiguration;
         const resolved =
           typeof next === 'function'
-            ? (next as (prev: TemplateConfiguration) => TemplateConfiguration)(current)
+            ? (next as (_prev: TemplateConfiguration) => TemplateConfiguration)(current)
             : next;
         pushSnapshot(resolved);
         return resolved;
@@ -245,10 +250,9 @@ export default async function TemplateEditorPage({ params }: EditorPageProps) {
         }
         return next;
       });
-      setSelectedBlockId(block.id);
-      setSelectedSectionId(null);
+      selectItem(block.id, sectionId);
     },
-    [setConfigurationWithSnapshot],
+    [setConfigurationWithSnapshot, selectItem],
   );
 
   const deleteBlockFromSection = useCallback(
@@ -261,9 +265,9 @@ export default async function TemplateEditorPage({ params }: EditorPageProps) {
         }
         return next;
       });
-      setSelectedBlockId(null);
+      selectItem(null, null);
     },
-    [setConfigurationWithSnapshot],
+    [setConfigurationWithSnapshot, selectItem],
   );
 
   const duplicateBlockInSection = useCallback(
@@ -282,9 +286,9 @@ export default async function TemplateEditorPage({ params }: EditorPageProps) {
         }
         return next;
       });
-      setSelectedBlockId(copy.id);
+      selectItem(copy.id, sectionId);
     },
-    [sections, findBlock, setConfigurationWithSnapshot, generateId],
+    [sections, findBlock, setConfigurationWithSnapshot, generateId, selectItem],
   );
 
   const updateBlockProperties = useCallback(
@@ -311,9 +315,8 @@ export default async function TemplateEditorPage({ params }: EditorPageProps) {
       next.sections.push(section as any);
       return next;
     });
-    setSelectedBlockId(null);
-    setSelectedSectionId(section.id);
-  }, [setConfigurationWithSnapshot]);
+    selectItem(null, section.id);
+  }, [setConfigurationWithSnapshot, selectItem]);
 
   const deleteSectionFromConfig = useCallback((sectionId: string) => {
     setConfigurationWithSnapshot((prev) => {
@@ -330,9 +333,8 @@ export default async function TemplateEditorPage({ params }: EditorPageProps) {
       }
       return next;
     });
-    setSelectedBlockId(null);
-    setSelectedSectionId(null);
-  }, [setConfigurationWithSnapshot, generateId]);
+    selectItem(null, null);
+  }, [setConfigurationWithSnapshot, generateId, selectItem]);
 
   const updateSectionProperties = useCallback(
     (sectionId: string, updates: Partial<EditorSection>) => {
@@ -437,17 +439,10 @@ export default async function TemplateEditorPage({ params }: EditorPageProps) {
     }
   }, [configuration, templateId]);
 
-  const handlePublish = useCallback(async () => {
-    const templateData = configuration;
-    // Publishing uses the latest draft version ID; we re-fetch to get it.
-    // In this simplified flow, the user publishes via the detail page's
-    // PublishDialog after creating a version. Here we just save.
-    await handleSave();
-  }, [handleSave]);
-
   const handleDownloadPdf = useCallback(async () => {
     if (!configuration) return;
     setDownloadingPdf(true);
+    setPdfError(null);
     try {
       const blob = await apiService.downloadPdf(templateId, {
         data: SAMPLE_DOCUMENT_DATA,
@@ -456,23 +451,21 @@ export default async function TemplateEditorPage({ params }: EditorPageProps) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${configuration?.schemaVersion ?? 'document'}.pdf`;
+      a.download = `${templateName.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase() || 'document'}.pdf`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Failed to generate PDF.',
-      );
+      setPdfError(err instanceof Error ? err.message : 'Failed to generate PDF.');
     } finally {
       setDownloadingPdf(false);
     }
-  }, [configuration, templateId]);
+  }, [configuration, templateId, templateName]);
 
   if (loading) {
     return (
-      <main className="space-y-6 p-4">
+      <main className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row gap-6 items-start justify-between">
           <div className="flex-1 space-y-2">
             <h1 className="text-2xl font-bold tracking-tight">Template Editor</h1>
@@ -488,7 +481,7 @@ export default async function TemplateEditorPage({ params }: EditorPageProps) {
 
   if (error || !configuration) {
     return (
-      <main className="space-y-6 p-4">
+      <main className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row gap-6 items-start justify-between">
           <div className="flex-1 space-y-2">
             <h1 className="text-2xl font-bold tracking-tight">Template Editor</h1>
@@ -497,8 +490,8 @@ export default async function TemplateEditorPage({ params }: EditorPageProps) {
             Back
           </Button>
         </div>
-        <Card className="p-6">
-          <CardContent>
+        <Card>
+          <CardContent className="pt-6">
             <p className="text-destructive">{error ?? 'Template configuration not available.'}</p>
             <Button variant="outline" onClick={loadTemplate} className="mt-4">
               Try again
@@ -510,14 +503,25 @@ export default async function TemplateEditorPage({ params }: EditorPageProps) {
   }
 
   return (
-    <main className="flex flex-col h-screen bg-gray-50">
+    <main className="flex h-[calc(100vh-5rem)] min-h-[600px] flex-col">
+      {pdfError && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-xs text-destructive">
+          <span>{pdfError}</span>
+          <Button size="sm" variant="ghost" onClick={() => setPdfError(null)}>
+            Dismiss
+          </Button>
+        </div>
+      )}
       <EditorToolbar
         canUndo={canUndo}
         canRedo={canRedo}
         onUndo={handleUndo}
         onRedo={handleRedo}
         onSave={handleSave}
-        onPageSettings={() => setSelectedBlockId(null)}
+        onPageSettings={() => {
+          selectItem(null, null);
+          setPageSettingsOpen(true);
+        }}
         onTogglePreview={() => setPreviewEnabled((prev) => !prev)}
         previewEnabled={previewEnabled}
         saving={saving}
@@ -528,34 +532,30 @@ export default async function TemplateEditorPage({ params }: EditorPageProps) {
         downloadingPdf={downloadingPdf}
       />
 
-      <div className="flex-1 overflow-hidden">
-        <div className="flex h-full overflow-hidden">
+      <div className="flex-1 overflow-y-auto lg:overflow-hidden">
+        <div className="flex h-full flex-col lg:flex-row">
           {previewEnabled ? (
             <LivePreview config={configuration} />
           ) : (
             <>
               {/* Left panel: Block library */}
-              <BlockLibrary onAddBlock={(blockType) => {
-                // Default to first section, or create one
-                const targetSectionId = configuration.sections[0]?.id;
-                if (targetSectionId) {
-                  addBlockToSection(targetSectionId, blockType as EditorBlock['type']);
-                } else {
-                  addSection();
-                  const newSectionId = configuration.sections[configuration.sections.length - 1]?.id;
-                  if (newSectionId) {
-                    addBlockToSection(newSectionId, blockType as EditorBlock['type']);
+              <BlockLibrary
+                onAddBlock={(blockType) => {
+                  const targetSectionId = configuration.sections[0]?.id;
+                  if (targetSectionId) {
+                    addBlockToSection(targetSectionId, blockType);
                   }
-                }
-              }} />
+                }}
+                onAddSection={addSection}
+              />
 
               {/* Center panel: Document canvas */}
-              <div className="flex-1 overflow-hidden">
+              <div className="flex-1 overflow-y-auto min-h-[600px]">
                 <DocumentCanvas
                   sections={sections}
                   selectedBlockId={selectedBlockId}
                   selectedSectionId={selectedSectionId}
-                  onBlockSelect={setSelectedBlockId}
+                  onBlockSelect={selectItem}
                   onAddBlock={addBlockToSection}
                   onDeleteBlock={deleteBlockFromSection}
                   onDuplicateBlock={duplicateBlockInSection}
@@ -563,7 +563,6 @@ export default async function TemplateEditorPage({ params }: EditorPageProps) {
                   onDeleteSection={deleteSectionFromConfig}
                   onSectionReorder={reorderSections}
                   onBlockReorder={reorderBlocks}
-                  onLibraryDrop={addBlockToSection}
                 />
               </div>
 
@@ -577,6 +576,7 @@ export default async function TemplateEditorPage({ params }: EditorPageProps) {
                 onBlockUpdate={updateBlockProperties}
                 onSectionUpdate={updateSectionProperties}
                 onPageUpdate={updatePageSettings}
+                pageSettingsOpen={pageSettingsOpen}
               />
             </>
           )}

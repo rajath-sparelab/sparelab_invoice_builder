@@ -12,8 +12,8 @@ export function HealthStatus() {
     apiService
       .getHealth()
       .then((data) => {
-        setStatus(data.status as 'up' | 'down');
-        setDatabase(data.database.status as 'up' | 'down');
+        setStatus(data.status === 'up' ? 'up' : 'down');
+        setDatabase(data.database?.status === 'up' ? 'up' : 'down');
       })
       .catch(() => {
         setStatus('down');

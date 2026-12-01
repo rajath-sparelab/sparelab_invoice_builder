@@ -51,6 +51,26 @@ export interface TemplateVersionsListResponse {
   data: TemplateVersion[];
 }
 
+export interface Document {
+  id: string;
+  templateId: string | null;
+  templateVersionId: string;
+  documentType: string;
+  data: Record<string, unknown>;
+  externalReference: string | null;
+  createdBy: string | null;
+  createdAt: string;
+}
+
+export interface DocumentsListResponse {
+  data: Document[];
+  meta: { page: number; limit: number; total: number };
+}
+
+export interface SampleDataResponse {
+  data: Record<string, unknown>;
+}
+
 export interface PublishResponse {
   data: { template: Template; version: TemplateVersion };
 }
@@ -68,16 +88,22 @@ class ApiService {
 
   private async request<T>(path: string, options?: RequestInit): Promise<T> {
     const res = await fetch(`${this.baseUrl}${path}`, {
+      ...options,
       headers: {
         'Content-Type': 'application/json',
         ...options?.headers,
       },
-      ...options,
     });
 
     if (!res.ok) {
-      throw new Error(`API error: ${res.status} ${res.statusText}`);
+      const text =
+        typeof res.text === 'function' ? await res.text().catch(() => '') : '';
+      throw new Error(
+        `API error: ${res.status} ${res.statusText}${text ? `: ${text}` : ''}`,
+      );
     }
+
+    if (res.status === 204) return undefined as T;
 
     return res.json();
   }
@@ -170,6 +196,29 @@ class ApiService {
       },
     );
     return data;
+  }
+
+  /* ------------------------------------------------------------------ */
+  // Documents & sample data
+  /* ------------------------------------------------------------------ */
+
+  async getDocuments(params?: {
+    page?: number;
+    limit?: number;
+  }): Promise<DocumentsListResponse> {
+    const query = new URLSearchParams();
+    if (params?.page) query.set('page', String(params.page));
+    if (params?.limit) query.set('limit', String(params.limit));
+    const path = query.toString()
+      ? `/documents?${query.toString()}`
+      : '/documents';
+    return this.request<DocumentsListResponse>(path);
+  }
+
+  async getSampleData(documentType: string): Promise<SampleDataResponse> {
+    return this.request<SampleDataResponse>(
+      `/templates/sample-data/${encodeURIComponent(documentType)}`,
+    );
   }
 
   /* ------------------------------------------------------------------ */

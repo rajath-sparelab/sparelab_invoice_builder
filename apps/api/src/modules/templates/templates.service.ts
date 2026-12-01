@@ -13,6 +13,7 @@ import {
   CreateVersionDto,
   PublishVersionDto,
 } from './dto';
+import { AUTOMOTIVE_TEMPLATES } from './templates/templates.registry';
 
 const ENTITY_TEMPLATE = 'DocumentTemplate';
 const ENTITY_VERSION = 'DocumentTemplateVersion';
@@ -151,6 +152,20 @@ export class TemplatesService {
     }
 
     return this.mapTemplateWithCurrentVersion(template, currentVersion);
+  }
+
+  async getSampleData(documentType: string) {
+    const template = AUTOMOTIVE_TEMPLATES.find(
+      (t) => t.documentType === documentType,
+    );
+
+    if (!template) {
+      throw new NotFoundException(
+        `No sample data available for document type "${documentType}"`,
+      );
+    }
+
+    return { data: template.sampleData };
   }
 
   async updateTemplate(id: string, dto: UpdateTemplateDto) {

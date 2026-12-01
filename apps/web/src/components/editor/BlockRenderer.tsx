@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Image as ImageIcon, Table as TableIcon, Layout } from 'lucide-react';
+import { Image as ImageIcon, Table as TableIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface BlockRendererProps {

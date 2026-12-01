@@ -29,8 +29,8 @@ export function VersionHistory({ versions }: VersionHistoryProps) {
   }
 
   return (
-    <div className="rounded-lg border">
-      <table className="w-full text-sm">
+    <div className="overflow-x-auto rounded-lg border">
+      <table className="w-full min-w-[560px] text-sm">
         <thead>
           <tr className="border-b text-left">
             <th className="pb-3 pl-4 pr-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">

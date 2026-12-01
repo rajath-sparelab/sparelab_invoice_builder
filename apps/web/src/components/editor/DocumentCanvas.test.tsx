@@ -1,8 +1,7 @@
-import { describe, it, expect } from '@jest/globals';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { DocumentCanvas } from './DocumentCanvas';
 
-const sections = [
+const sections: any = [
   {
     id: 'section-1',
     name: 'Section 1',
@@ -29,8 +28,8 @@ describe('DocumentCanvas', () => {
         onAddSection={jest.fn()}
         onDeleteSection={jest.fn()}
         onSectionReorder={jest.fn()}
-        onBlockReorder={jest.fn()}
-        onLibraryDrop={jest.fn()}
+          onBlockReorder={jest.fn()}
+
       />,
     );
 
@@ -52,13 +51,13 @@ describe('DocumentCanvas', () => {
         onAddSection={jest.fn()}
         onDeleteSection={jest.fn()}
         onSectionReorder={jest.fn()}
-        onBlockReorder={jest.fn()}
-        onLibraryDrop={jest.fn()}
+          onBlockReorder={jest.fn()}
+
       />,
     );
 
     fireEvent.click(screen.getByText('Hello'));
-    expect(onBlockSelect).toHaveBeenCalledWith(null, 'section-1');
+    expect(onBlockSelect).toHaveBeenCalledWith('block-1', 'section-1');
   });
 
   it('calls onDeleteBlock when clicking delete on a block', () => {
@@ -75,8 +74,8 @@ describe('DocumentCanvas', () => {
         onAddSection={jest.fn()}
         onDeleteSection={jest.fn()}
         onSectionReorder={jest.fn()}
-        onBlockReorder={jest.fn()}
-        onLibraryDrop={jest.fn()}
+          onBlockReorder={jest.fn()}
+
       />,
     );
 

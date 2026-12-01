@@ -2,7 +2,11 @@
 
 import React from 'react';
 import type { DocumentData } from '@sparelab/contracts';
-import { getBindingPath, resolveBindingText } from '@sparelab/contracts';
+import {
+  getBindingPath,
+  resolveBinding,
+  resolveBindingText,
+} from '@sparelab/contracts';
 import { RenderBlock } from './RenderBlock';
 
 interface TableBlockProps {
@@ -42,8 +46,7 @@ export function TableBlock({ block, data }: TableBlockProps) {
   if (isRepeating) {
     const collectionPath = getBindingPath(block.repeat as string);
     if (collectionPath !== null) {
-      const firstSegment = collectionPath.split('.')[0];
-      const collection = data[firstSegment];
+      const collection = resolveBinding(data, `{{${collectionPath}}}`);
       const items = Array.isArray(collection)
         ? (collection as Array<Record<string, unknown>>)
         : [];

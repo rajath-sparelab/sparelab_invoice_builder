@@ -1,4 +1,3 @@
-import { describe, it, expect } from '@jest/globals';
 import {
   getBindingPath,
   resolveBinding,
@@ -211,7 +210,7 @@ describe('renderDocumentHtml', () => {
     const html = renderDocumentHtml(baseConfig, DATA);
     expect(html).toContain('<!DOCTYPE html>');
     expect(html).toContain('<title>Document</title>');
-    expect(html).toContain('Hello {{customer.name}}');
+    expect(html).toContain('Hello Acme');
     expect(html).toContain('Second page');
   });
 

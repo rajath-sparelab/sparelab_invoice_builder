@@ -2,6 +2,7 @@ import type { DocumentData, JsonValue } from '../schemas/document-data';
 import type { Binding } from '../schemas/template-config';
 
 const BINDING_REGEX = /^{{\s*([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s*}}$/;
+const INLINE_BINDING_REGEX = /{{\s*([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s*}}/g;
 
 /**
  * Extract the dotted data path from a `{{path}}` binding, e.g. "{{customer.name}}" -> "customer.name".
@@ -68,6 +69,28 @@ export function resolveBindingText(
     return String(value);
   }
   return '';
+}
+
+/**
+ * Resolve every `{{path}}` occurrence inside a text string against document
+ * data. Unresolved bindings become empty strings; literal text is preserved.
+ * Used by both the React preview and the server-side HTML renderer so mixed
+ * static text and bindings render identically.
+ */
+export function resolveText(data: DocumentData, text: string | undefined): string {
+  if (!text) return '';
+  return text.replace(INLINE_BINDING_REGEX, (match, path: string) => {
+    const value = resolveBinding(data, `{{${path}}}`);
+    if (value === undefined || value === null) return '';
+    if (
+      typeof value === 'string' ||
+      typeof value === 'number' ||
+      typeof value === 'boolean'
+    ) {
+      return String(value);
+    }
+    return match;
+  });
 }
 
 /**

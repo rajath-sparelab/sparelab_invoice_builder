@@ -1,22 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { TextCursor, Image as ImageIcon, Table as TableIcon, Layout, AlignLeft, AlignCenter, AlignRight, Palette, Eye, SlidersHorizontal } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SlidersHorizontal } from 'lucide-react';
 import { BindingDropdown } from './BindingDropdown';
-import { cn } from '@/lib/utils';
 
 const BINDING_REGEX = /^{{/;
 
-interface BlockStyleProps {
-  style: Record<string, string | number | boolean>;
-  onStyleChange: (key: string, value: string | number | boolean | undefined) => void;
-}
-
 interface BlockStyleRowProps {
   label: string;
-  key: string;
+  styleKey: string;
   style: Record<string, string | number | boolean>;
   onStyleChange: (key: string, value: string | number | boolean | undefined) => void;
   type?: 'text' | 'select' | 'number' | 'color';
@@ -25,13 +17,13 @@ interface BlockStyleRowProps {
 
 function BlockStyleRow({
   label,
-  key,
+  styleKey,
   style,
   onStyleChange,
   type = 'text',
   options,
 }: BlockStyleRowProps) {
-  const currentValue = style[key];
+  const currentValue = style[styleKey];
 
   if (type === 'select' && options) {
     return (
@@ -39,8 +31,8 @@ function BlockStyleRow({
         <label className="text-xs font-medium text-foreground">{label}</label>
         <select
           value={String(currentValue ?? '')}
-          onChange={(e) => onStyleChange(key, e.target.value === '' ? undefined : e.target.value)}
-          className="h-8 w-full rounded-lg border border-input bg-background px-2 py-1 text-xs focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          onChange={(e) => onStyleChange(styleKey, e.target.value === '' ? undefined : e.target.value)}
+          className="h-8 w-full rounded-lg border border-input bg-background px-2 py-1 text-xs focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <option value="">Default</option>
           {options.map((opt) => (
@@ -61,14 +53,14 @@ function BlockStyleRow({
           <input
             type="color"
             value={typeof currentValue === 'string' ? currentValue : '#000000'}
-            onChange={(e) => onStyleChange(key, e.target.value)}
+            onChange={(e) => onStyleChange(styleKey, e.target.value)}
             className="h-8 w-8 rounded-md border-0 bg-transparent p-0 cursor-pointer"
           />
           <input
             type="text"
             value={typeof currentValue === 'string' ? currentValue : ''}
-            onChange={(e) => onStyleChange(key, e.target.value || undefined)}
-            className="flex-1 h-8 rounded-lg border border-input bg-background px-2 py-1 text-xs focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            onChange={(e) => onStyleChange(styleKey, e.target.value || undefined)}
+            className="flex-1 h-8 rounded-lg border border-input bg-background px-2 py-1 text-xs focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
             placeholder="hex"
           />
         </div>
@@ -85,12 +77,12 @@ function BlockStyleRow({
         onChange={(e) => {
           const val = e.target.value;
           if (type === 'number') {
-            onStyleChange(key, val === '' ? undefined : Number(val));
+            onStyleChange(styleKey, val === '' ? undefined : Number(val));
           } else {
-            onStyleChange(key, val === '' ? undefined : val);
+            onStyleChange(styleKey, val === '' ? undefined : val);
           }
         }}
-        className="h-8 w-full rounded-lg border border-input bg-background px-2 py-1 text-xs focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="h-8 w-full rounded-lg border border-input bg-background px-2 py-1 text-xs focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
       />
     </div>
   );
@@ -108,14 +100,14 @@ export function BlockStyleSection({ style, onStyleChange }: BlockStyleSectionPro
       <div className="grid gap-3 sm:grid-cols-2">
         <BlockStyleRow
           label="Font size"
-          key="fontSize"
+          styleKey="fontSize"
           style={style}
           onStyleChange={onStyleChange}
           type="text"
         />
         <BlockStyleRow
           label="Text align"
-          key="textAlign"
+          styleKey="textAlign"
           style={style}
           onStyleChange={onStyleChange}
           type="select"
@@ -127,14 +119,14 @@ export function BlockStyleSection({ style, onStyleChange }: BlockStyleSectionPro
         />
         <BlockStyleRow
           label="Color"
-          key="color"
+          styleKey="color"
           style={style}
           onStyleChange={onStyleChange}
           type="color"
         />
         <BlockStyleRow
           label="Font weight"
-          key="fontWeight"
+          styleKey="fontWeight"
           style={style}
           onStyleChange={onStyleChange}
           type="select"
@@ -146,14 +138,14 @@ export function BlockStyleSection({ style, onStyleChange }: BlockStyleSectionPro
         />
         <BlockStyleRow
           label="Padding"
-          key="padding"
+          styleKey="padding"
           style={style}
           onStyleChange={onStyleChange}
           type="text"
         />
         <BlockStyleRow
           label="Margin"
-          key="margin"
+          styleKey="margin"
           style={style}
           onStyleChange={onStyleChange}
           type="text"
@@ -189,7 +181,7 @@ export function TextBlockProps({
             onUpdate({ content: e.target.value });
           }}
           rows={4}
-          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
         />
       </div>
       <BindingDropdown
@@ -202,7 +194,7 @@ export function TextBlockProps({
           type="checkbox"
           checked={block.visible ?? true}
           onChange={(e) => onUpdate({ visible: e.target.checked })}
-          className="h-4 w-4 rounded border-border text-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-4 w-4 rounded border-border text-primary focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
         />
         <label htmlFor="block-visible" className="text-sm text-foreground">
           Visible
@@ -231,7 +223,7 @@ export function ImageBlockProps({
         <input
           value={block.src ?? ''}
           onChange={(e) => onUpdate({ src: e.target.value || undefined })}
-          className="h-9 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-9 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
         />
       </div>
       <BindingDropdown
@@ -245,20 +237,20 @@ export function ImageBlockProps({
         <input
           value={block.alt ?? ''}
           onChange={(e) => onUpdate({ alt: e.target.value || undefined })}
-          className="h-9 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-9 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
         />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <BlockStyleRow
           label="Width"
-          key="width"
+          styleKey="width"
           style={{ width: block.width as any }}
           onStyleChange={(k, v) => onUpdate({ width: typeof v === 'number' ? v : undefined })}
           type="number"
         />
         <BlockStyleRow
           label="Height"
-          key="height"
+          styleKey="height"
           style={{ height: block.height as any }}
           onStyleChange={(k, v) => onUpdate({ height: typeof v === 'number' ? v : undefined })}
           type="number"
@@ -270,7 +262,7 @@ export function ImageBlockProps({
           type="checkbox"
           checked={block.visible ?? true}
           onChange={(e) => onUpdate({ visible: e.target.checked })}
-          className="h-4 w-4 rounded border-border text-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-4 w-4 rounded border-border text-primary focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
         />
         <label htmlFor="image-visible" className="text-sm text-foreground">
           Visible
@@ -308,7 +300,7 @@ export function TableBlockProps({
           type="checkbox"
           checked={block.visible ?? true}
           onChange={(e) => onUpdate({ visible: e.target.checked })}
-          className="h-4 w-4 rounded border-border text-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-4 w-4 rounded border-border text-primary focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
         />
         <label htmlFor="table-visible" className="text-sm text-foreground">
           Visible
@@ -341,7 +333,7 @@ export function SectionBlockProps({
           type="checkbox"
           checked={visible ?? true}
           onChange={(e) => onVisibleChange(e.target.checked)}
-          className="h-4 w-4 rounded border-border text-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-4 w-4 rounded border-border text-primary focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
         />
         <label htmlFor="section-visible" className="text-sm text-foreground">
           Visible
@@ -369,7 +361,7 @@ export function PageSettingsSection({
           <select
             value={page.size}
             onChange={(e) => onPageChange({ size: e.target.value })}
-            className="h-9 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="h-9 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <option value="A4">A4</option>
             <option value="A3">A3</option>
@@ -383,7 +375,7 @@ export function PageSettingsSection({
           <select
             value={page.orientation}
             onChange={(e) => onPageChange({ orientation: e.target.value })}
-            className="h-9 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="h-9 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <option value="portrait">Portrait</option>
             <option value="landscape">Landscape</option>
@@ -401,7 +393,7 @@ export function PageSettingsSection({
                 const val = e.target.value === '' ? undefined : Number(e.target.value);
                 onPageChange({ margins: { ...page.margins, [side]: val ?? 20 } });
               }}
-              className="h-9 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="h-9 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
             />
           </div>
         ))}
@@ -419,6 +411,7 @@ interface PropertiesEditorProps {
   onBlockUpdate: (blockId: string, updates: any) => void;
   onSectionUpdate: (sectionId: string, updates: any) => void;
   onPageUpdate: (updates: any) => void;
+  pageSettingsOpen?: boolean;
 }
 
 /**
@@ -434,27 +427,21 @@ export function PropertiesEditor({
   onBlockUpdate,
   onSectionUpdate,
   onPageUpdate,
+  pageSettingsOpen = false,
 }: PropertiesEditorProps) {
-  const [mode, setMode] = useState<'block' | 'section' | 'page'>('block');
-
   if (selectedBlockId && blocks[selectedBlockId]) {
     const block = blocks[selectedBlockId];
     return (
-      <aside className="flex flex-col h-full border-l bg-muted/50">
-        <div className="p-4 border-b">
+      <aside className="flex h-full w-full shrink-0 flex-col border-l bg-card/80 backdrop-blur-xl lg:w-64 xl:w-72">
+        <div className="border-b p-4">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Block properties
           </h2>
         </div>
-        <div className="flex-1 overflow-y-auto p-4 space-y-6">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-foreground">
-              {block.type.charAt(0).toUpperCase() + block.type.slice(1)} block
-            </span>
-            <Button size="sm" variant="outline" onClick={() => setMode('block')}>
-              Properties
-            </Button>
-          </div>
+        <div className="flex-1 space-y-6 overflow-y-auto p-4">
+          <span className="rounded-lg bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground">
+            {block.type.charAt(0).toUpperCase() + block.type.slice(1)} block
+          </span>
           {block.type === 'text' && (
             <TextBlockProps
               block={{ content: block.content, binding: block.binding, visible: block.visible }}
@@ -487,13 +474,13 @@ export function PropertiesEditor({
   if (selectedSectionId && sections[selectedSectionId]) {
     const section = sections[selectedSectionId];
     return (
-      <aside className="flex flex-col h-full border-l bg-muted/50">
-        <div className="p-4 border-b">
+      <aside className="flex h-full w-full shrink-0 flex-col border-l bg-card/80 backdrop-blur-xl lg:w-64 xl:w-72">
+        <div className="border-b p-4">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Section properties
           </h2>
         </div>
-        <div className="flex-1 overflow-y-auto p-4 space-y-6">
+        <div className="flex-1 space-y-6 overflow-y-auto p-4">
           <SectionBlockProps
             style={section.style ?? {}}
             visible={section.visible ?? true}
@@ -514,16 +501,23 @@ export function PropertiesEditor({
   }
 
   return (
-    <aside className="flex flex-col h-full border-l bg-muted/50">
-      <div className="p-4 border-b">
+    <aside className="flex h-full w-full shrink-0 flex-col border-l bg-card/80 backdrop-blur-xl lg:w-64 xl:w-72">
+      <div className="border-b p-4">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Properties
+          {pageSettingsOpen ? 'Page settings' : 'Properties'}
         </h2>
       </div>
-      <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground">
-        <SlidersHorizontal className="h-8 w-8 opacity-40" />
-        <p className="mt-2 text-sm">Select a block or section to edit properties</p>
-      </div>
+      {pageSettingsOpen ? (
+        <div className="flex-1 overflow-y-auto p-4">
+          <PageSettingsSection page={page} onPageChange={onPageUpdate} />
+        </div>
+      ) : (
+        <div className="flex flex-1 flex-col items-center justify-center p-4 text-center text-muted-foreground">
+          <SlidersHorizontal className="size-8 opacity-40" />
+          <p className="mt-2 text-sm">Select a block or section to edit properties</p>
+          <p className="mt-1 text-xs">Use the toolbar to open page settings.</p>
+        </div>
+      )}
     </aside>
   );
 }

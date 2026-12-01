@@ -53,6 +53,11 @@ export class TemplatesController {
     return { data: template };
   }
 
+  @Get('sample-data/:documentType')
+  async getSampleData(@Param('documentType') documentType: string) {
+    return this.templatesService.getSampleData(documentType);
+  }
+
   @Patch(':id')
   async update(
     @Param('id') id: string,

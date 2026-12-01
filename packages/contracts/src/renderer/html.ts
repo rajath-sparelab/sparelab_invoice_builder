@@ -2,7 +2,12 @@ import type { DocumentData, JsonValue } from '../schemas/document-data';
 import type { Block, TemplateConfiguration } from '../schemas/template-config';
 import { contentBox, DEFAULT_MARGINS } from './layout';
 import { evaluateVisibility } from './visibility';
-import { getBindingPath, resolveBindingText } from './binding';
+import {
+  getBindingPath,
+  resolveBinding,
+  resolveBindingText,
+  resolveText,
+} from './binding';
 import { blockToStyle } from './block-styles';
 
 type StyleMap = Record<string, JsonValue>;
@@ -44,7 +49,7 @@ function renderBlock(block: Block, data: DocumentData): string {
     case 'text': {
       const text = block.binding
         ? resolveBindingText(data, block.binding as string)
-        : block.content ?? '';
+        : resolveText(data, block.content);
       return `
         <div class="${CSS.text}" style="${styleAttr}">${escapeHtml(text)}</div>
       `;
@@ -93,8 +98,7 @@ function renderBlock(block: Block, data: DocumentData): string {
       if (isRepeating) {
         const collectionPath = getBindingPath(block.repeat as string);
         if (collectionPath !== null) {
-          const firstSegment = collectionPath.split('.')[0];
-          const collection = data[firstSegment];
+          const collection = resolveBinding(data, `{{${collectionPath}}}`);
           const items = Array.isArray(collection) ? collection : [];
           for (const item of items) {
             rows.push(

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import type { DocumentData } from '@sparelab/contracts';
-import { resolveBindingText } from '@sparelab/contracts';
+import { resolveBindingText, resolveText } from '@sparelab/contracts';
 import { RenderBlock } from './RenderBlock';
 
 interface TextBlockProps {
@@ -23,7 +23,7 @@ interface TextBlockProps {
 export function TextBlock({ block, data }: TextBlockProps) {
   const text = block.binding
     ? resolveBindingText(data, block.binding)
-    : block.content;
+    : resolveText(data, block.content);
 
   return (
     <RenderBlock block={block}>

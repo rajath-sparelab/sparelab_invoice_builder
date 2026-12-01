@@ -8,6 +8,7 @@
     "build:web": "pnpm --filter @sparelab/web build",
     "build:api": "pnpm --filter @sparelab/api build",
     "lint": "pnpm -r run --if-present lint",
+    "typecheck": "pnpm -r run --if-present typecheck",
     "test": "pnpm -r run --if-present test"
   },
   "packageManager": "pnpm@11.20.0"

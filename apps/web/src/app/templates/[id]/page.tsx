@@ -161,7 +161,7 @@ export default function TemplateDetailPage() {
 
   if (loading) {
     return (
-      <main className="space-y-6">
+      <main className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row gap-6 items-start justify-between">
           <div className="flex-1 space-y-2">
             <h1 className="text-2xl font-bold tracking-tight">Template</h1>
@@ -174,7 +174,7 @@ export default function TemplateDetailPage() {
 
   if (error) {
     return (
-      <main className="space-y-6">
+      <main className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row gap-6 items-start justify-between">
           <div className="flex-1 space-y-2">
             <h1 className="text-2xl font-bold tracking-tight">Template</h1>
@@ -184,8 +184,8 @@ export default function TemplateDetailPage() {
             Back
           </Button>
         </div>
-        <Card className="p-6">
-          <CardContent>
+        <Card>
+          <CardContent className="pt-6">
             <p className="text-destructive">{error}</p>
             <Button variant="outline" onClick={fetchTemplate} className="mt-4">
               Try again
@@ -201,7 +201,7 @@ export default function TemplateDetailPage() {
   const currentVersion = t.currentVersion;
 
   return (
-    <main className="space-y-6">
+    <main className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <div className="flex flex-col lg:flex-row gap-6 items-start justify-between">
         <div className="flex-1 space-y-2">
           <h1 className="text-2xl font-bold tracking-tight">{t.name}</h1>
@@ -209,7 +209,7 @@ export default function TemplateDetailPage() {
             {t.description ?? 'No description'}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button onClick={() => router.back()}>
             Back
           </Button>
@@ -257,7 +257,7 @@ export default function TemplateDetailPage() {
                 <input
                   id="edit-name"
                   type="text"
-                  className="h-8 px-3 text-sm border border-input rounded-lg focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="h-8 px-3 text-sm border border-input rounded-lg focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
                   value={formValues.name}
                   onChange={(e) => setFormValues({ ...formValues, name: e.target.value })}
                 />
@@ -271,7 +271,7 @@ export default function TemplateDetailPage() {
                 <textarea
                   id="edit-description"
                   rows={3}
-                  className="h-24 px-3 text-sm border border-input rounded-lg focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="h-24 px-3 text-sm border border-input rounded-lg focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
                   value={formValues.description}
                   onChange={(e) =>
                     setFormValues({ ...formValues, description: e.target.value })
@@ -288,7 +288,7 @@ export default function TemplateDetailPage() {
                 </label>
                 <select
                   id="edit-doctype"
-                  className="h-8 px-3 text-sm border border-input rounded-lg bg-background focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="h-8 px-3 text-sm border border-input rounded-lg bg-background focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
                   value={formValues.documentType}
                   onChange={(e) =>
                     setFormValues({ ...formValues, documentType: e.target.value })
@@ -306,7 +306,7 @@ export default function TemplateDetailPage() {
               </div>
 
               {formSubmitError && (
-                <div className="rounded-lg border border-destructive/50 bg-destructive/50 p-3 text-destructive text-sm">
+                <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
                   {formSubmitError}
                 </div>
               )}
@@ -363,7 +363,7 @@ export default function TemplateDetailPage() {
 
       {/* Version history */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+        <CardHeader className="flex flex-col gap-2 pb-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
           <CardTitle>Version history</CardTitle>
           {versionError && <p className="text-xs text-destructive">{versionError}</p>}
         </CardHeader>
