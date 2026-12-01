@@ -58,6 +58,10 @@ export interface Document {
   documentType: string;
   data: Record<string, unknown>;
   externalReference: string | null;
+  documentNumber: string | null;
+  status: string;
+  financialYear: string | null;
+  issuedAt: string | null;
   createdBy: string | null;
   createdAt: string;
 }
@@ -69,6 +73,20 @@ export interface DocumentsListResponse {
 
 export interface SampleDataResponse {
   data: Record<string, unknown>;
+}
+
+export interface CalculateDocumentResponse {
+  data: unknown;
+}
+
+export interface IssueDocumentResponse {
+  data: {
+    id: string;
+    documentNumber: string;
+    financialYear: string;
+    status: string;
+    issuedAt: string;
+  };
 }
 
 export interface PublishResponse {
@@ -215,10 +233,62 @@ class ApiService {
     return this.request<DocumentsListResponse>(path);
   }
 
+  async getDocument(id: string): Promise<Document> {
+    const data = await this.request<{ data: Document }>(
+      `/documents/${encodeURIComponent(id)}`,
+    );
+    return data.data;
+  }
+
   async getSampleData(documentType: string): Promise<SampleDataResponse> {
     return this.request<SampleDataResponse>(
       `/templates/sample-data/${encodeURIComponent(documentType)}`,
     );
+  }
+
+  async createDocument(dto: {
+    templateVersionId: string;
+    documentType: string;
+    data: Record<string, unknown>;
+    templateId?: string;
+    externalReferenceId?: string;
+    createdBy?: string;
+  }): Promise<Document> {
+    const data = await this.request<{ data: Document }>('/documents', {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
+    return data.data;
+  }
+
+  /* ------------------------------------------------------------------ */
+  // Financial calculation & document issuance
+  /* ------------------------------------------------------------------ */
+
+  async calculateDocument(
+    dto: {
+      templateVersionId: string;
+      documentType: string;
+      data: Record<string, unknown>;
+      templateId?: string;
+      externalReferenceId?: string;
+      createdBy?: string;
+    },
+  ): Promise<CalculateDocumentResponse> {
+    return this.request<CalculateDocumentResponse>('/documents/calculate', {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
+  }
+
+  async issueDocument(
+    documentId: string,
+    dto: { createdBy?: string },
+  ): Promise<IssueDocumentResponse> {
+    return this.request<IssueDocumentResponse>(`/documents/${encodeURIComponent(documentId)}/issue`, {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
   }
 
   /* ------------------------------------------------------------------ */

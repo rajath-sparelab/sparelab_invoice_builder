@@ -21,6 +21,7 @@ enum VersionStatus {
 enum DocumentStatus {
   DRAFT
   GENERATED
+  ISSUED
   FAILED
 }
 
@@ -78,6 +79,10 @@ model GeneratedDocument {
   externalReferenceId String?
   data              Json
   status            DocumentStatus  @default(GENERATED)
+  financialYear     String?
+  issuedAt          DateTime?
+  issuedBy          String?
+  calculatedSnapshot Json?
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
   renderJobs        DocumentRenderJob[]
@@ -87,6 +92,36 @@ model GeneratedDocument {
   @@index([documentType])
   @@index([status])
   @@index([createdAt])
+  @@index([documentNumber])
+  @@unique([documentType, documentNumber, financialYear])
+}
+
+model DocumentNumberingConfig {
+  id                String   @id @default(uuid())
+  documentType      String
+  prefix            String
+  financialYear     String
+  sequence          Int      @default(1)
+  zeroPadding       Int      @default(4)
+  entityScope       String?  // business / issuing entity scope
+  isGstInvoice      Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([documentType, financialYear, entityScope])
+  @@index([documentType])
+  @@index([financialYear])
+}
+
+model FinancialYearSequence {
+  id                String   @id @default(uuid())
+  documentType      String
+  financialYear     String
+  entityScope       String?
+  lastSequence      Int      @default(0)
+  updatedAt         DateTime @updatedAt
+
+  @@unique([documentType, financialYear, entityScope])
 }
 
 model DocumentRenderJob {
