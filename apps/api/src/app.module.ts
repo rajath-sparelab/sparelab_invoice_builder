@@ -6,7 +6,9 @@ import { TemplatesModule } from './modules/templates/templates.module';
 import { DocumentsModule } from './modules/documents/documents.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { PdfModule } from './modules/pdf/pdf.module';
+import { StorageModule } from './modules/storage/storage.module';
 import { CalculationModule } from './modules/calculation/calculation.module';
+import { PdfJobsModule } from './modules/documents/pdf-jobs/pdf-jobs.module';
 
 @Module({
   imports: [
@@ -20,7 +22,9 @@ import { CalculationModule } from './modules/calculation/calculation.module';
     DocumentsModule,
     AuditModule,
     PdfModule,
+    StorageModule,
     CalculationModule,
+    PdfJobsModule,
   ],
   controllers: [],
   providers: [],

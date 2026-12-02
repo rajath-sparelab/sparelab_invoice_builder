@@ -103,6 +103,23 @@ export default function BusinessDocumentPage() {
     issuedAt: string;
   } | null>(null);
   const [documentLoaded, setDocumentLoaded] = useState(false);
+  const [pdfJob, setPdfJob] = useState<{
+    jobId: string;
+    documentId: string;
+    status: string;
+    createdAt: string;
+    completedAt?: string;
+    downloadAvailable: boolean;
+    failureCategory?: string;
+    sanitizedErrorMessage?: string;
+  } | null>(null);
+  const [downloadUrl, setDownloadUrl] = useState<{
+    downloadUrl: string;
+    expiresIn: number;
+    filename: string;
+  } | null>(null);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const pdfPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const templateVersionIdRef = useRef<string>('');
 
@@ -250,6 +267,96 @@ export default function BusinessDocumentPage() {
     }
   }, [calculated, documentId, documentLoaded]);
 
+  // Request asynchronous PDF generation for the issued document.
+  const handleGeneratePdf = useCallback(async () => {
+    if (!issued) return;
+    setPdfLoading(true);
+    setError(null);
+    try {
+      const response = await apiService.createPdfJob(documentId, {
+        createdBy: undefined,
+      });
+      setPdfJob({
+        jobId: response.jobId,
+        documentId: response.documentId,
+        status: response.status,
+        createdAt: new Date().toISOString(),
+        downloadAvailable: response.status === 'COMPLETED',
+      });
+      startPdfPolling();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'PDF generation request failed.');
+    } finally {
+      setPdfLoading(false);
+    }
+  }, [documentId, issued]);
+
+  // Poll for PDF job status until terminal state.
+  const startPdfPolling = useCallback(() => {
+    if (pdfPollRef.current) clearInterval(pdfPollRef.current);
+    pdfPollRef.current = setInterval(async () => {
+      if (!pdfJob) return;
+      if (pdfJob.status === 'COMPLETED' || pdfJob.status === 'FAILED') {
+        stopPdfPolling();
+        return;
+      }
+      try {
+        const status = await apiService.getPdfJobStatus(documentId, pdfJob.jobId);
+        setPdfJob(status);
+        if (status.downloadAvailable && !downloadUrl) {
+          try {
+            const url = await apiService.getPdfDownloadUrl(documentId);
+            setDownloadUrl(url);
+          } catch {
+            // Download URL will be available after the component re-renders
+            // with downloadAvailable=true; user can click Download.
+          }
+        }
+      } catch {
+        // Polling errors are non-fatal; the interval keeps running.
+      }
+    }, 3000);
+  }, [documentId, pdfJob, downloadUrl]);
+
+  const stopPdfPolling = useCallback(() => {
+    if (pdfPollRef.current) {
+      clearInterval(pdfPollRef.current);
+      pdfPollRef.current = null;
+    }
+  }, []);
+
+  const handleRetryPdf = useCallback(async () => {
+    if (!pdfJob) return;
+    setPdfLoading(true);
+    setError(null);
+    try {
+      const response = await apiService.retryPdfJob(documentId, pdfJob.jobId, {
+        createdBy: undefined,
+      });
+      setPdfJob({
+        jobId: response.jobId,
+        documentId: response.documentId,
+        status: response.status,
+        createdAt: new Date().toISOString(),
+        downloadAvailable: response.status === 'COMPLETED',
+      });
+      startPdfPolling();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'PDF retry failed.');
+    } finally {
+      setPdfLoading(false);
+    }
+  }, [documentId, pdfJob]);
+
+  const handleDownloadPdf = useCallback(async () => {
+    if (!downloadUrl) return;
+    try {
+      window.location.href = downloadUrl.downloadUrl;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Download failed.');
+    }
+  }, [downloadUrl]);
+
   const handleAddItem = useCallback(() => {
     const id = `item-${Date.now()}`;
     setValues((prev) => ({ ...prev, items: [...prev.items, initialItem(id)] }));
@@ -291,6 +398,13 @@ export default function BusinessDocumentPage() {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, [values, handleCalculate]);
+
+  // Clean up polling on unmount.
+  useEffect(() => {
+    return () => {
+      stopPdfPolling();
+    };
+  }, [stopPdfPolling]);
 
   const totals = useMemo(() => {
     if (!calculated) return null;
@@ -577,6 +691,70 @@ export default function BusinessDocumentPage() {
             </div>
           )}
         </div>
+      )}
+
+      {/* PDF generation panel (only after issue) */}
+      {issued && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Generate PDF</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Button
+              onClick={handleGeneratePdf}
+              disabled={pdfLoading || !!pdfJob}
+              className="w-full"
+            >
+              {pdfLoading ? 'Generating…' : 'Generate PDF'}
+            </Button>
+
+            {pdfJob && (
+              <div className="space-y-2">
+                <div className="text-xs font-medium text-foreground mb-1">
+                  PDF Generation Status
+                </div>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`px-2 py-1 rounded text-xs font-medium ${
+                      pdfJob.status === 'COMPLETED'
+                        ? 'bg-green/10 text-green-800'
+                        : pdfJob.status === 'FAILED'
+                        ? 'bg-destructive/10 text-destructive'
+                        : 'bg-muted/50 text-muted-foreground'
+                    }`}
+                  >
+                    {pdfJob.status}
+                  </span>
+                  {pdfJob.status === 'FAILED' && pdfJob.sanitizedErrorMessage && (
+                    <span className="text-xs text-destructive">
+                      {pdfJob.sanitizedErrorMessage}
+                    </span>
+                  )}
+                </div>
+
+                {pdfJob.status === 'COMPLETED' && downloadUrl && (
+                  <Button
+                    onClick={handleDownloadPdf}
+                    className="w-full bg-green-600 text-white hover:bg-green-700"
+                  >
+                    Download PDF
+                  </Button>
+                )}
+
+                {pdfJob.status === 'FAILED' && (
+                  <Button
+                    onClick={handleRetryPdf}
+                    disabled={pdfLoading}
+                    variant="outline"
+                    size="sm"
+                  >
+                    Retry
+                  </Button>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       )}
     </main>
   );

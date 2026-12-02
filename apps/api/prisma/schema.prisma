@@ -125,17 +125,44 @@ model FinancialYearSequence {
 }
 
 model DocumentRenderJob {
-  id        String          @id @default(uuid())
-  documentId String
-  document  GeneratedDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
-  status    RenderJobStatus @default(PENDING)
-  errorMessage String?
-  startedAt DateTime?
-  completedAt DateTime?
-  createdAt DateTime        @default(now())
+  id                  String          @id @default(uuid())
+  documentId          String
+  document            GeneratedDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  status              RenderJobStatus @default(PENDING)
+  attempts            Int             @default(0)
+  maxAttempts         Int             @default(3)
+  errorCode           String?
+  errorMessage        String?
+  correlationId       String?
+  artifactId          String?
+  startedAt           DateTime?
+  completedAt         DateTime?
+  createdAt           DateTime        @default(now())
 
   @@index([documentId])
   @@index([status])
+  @@index([correlationId])
+}
+
+model DocumentArtifact {
+  id                String   @id @default(uuid())
+  documentId        String
+  document          GeneratedDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  jobId             String?
+  job               DocumentRenderJob? @relation(fields: [jobId], references: [id])
+  templateVersionId String
+  bucket            String
+  objectKey         String
+  mimeType          String   @default("application/pdf")
+  fileSize          Int
+  sha256Checksum    String
+  generationStatus  String   @default("COMPLETED")
+  createdAt         DateTime @default(now())
+
+  @@index([documentId])
+  @@index([jobId])
+  @@index([objectKey])
+  @@unique([documentId, templateVersionId])
 }
 
 model DocumentAuditEvent {

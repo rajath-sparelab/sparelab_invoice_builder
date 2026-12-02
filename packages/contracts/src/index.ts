@@ -49,7 +49,26 @@ export {
 export { renderDocumentHtml } from './renderer/html';
 export { blockToStyle } from './renderer/block-styles';
 
-export type { Binding } from './schemas/template-config';
+export {
+  PdfJobStatusSchema,
+  type PdfJobStatus,
+  PdfGenerationRequestedEventSchema,
+  type PdfGenerationRequestedEvent,
+  PdfGenerationFailedEventSchema,
+  type PdfGenerationFailedEvent,
+  DocumentArtifactSchema,
+  type DocumentArtifact,
+  CreatePdfJobRequestSchema,
+  type CreatePdfJobRequest,
+  PdfJobResponseSchema,
+  type PdfJobResponse,
+  DocumentArtifactResponseSchema,
+  type DocumentArtifactResponse,
+  DownloadUrlResponseSchema,
+  type DownloadUrlResponse,
+  RetryPdfJobResponseSchema,
+  type RetryPdfJobResponse,
+} from './schemas/pdf-generation';
 
 export {
   type CreateTemplateRequest,

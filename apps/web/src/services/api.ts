@@ -93,6 +93,23 @@ export interface PublishResponse {
   data: { template: Template; version: TemplateVersion };
 }
 
+export interface DownloadUrlResponse {
+  downloadUrl: string;
+  expiresIn: number;
+  filename: string;
+}
+
+export interface PdfJobResponse {
+  jobId: string;
+  documentId: string;
+  status: string;
+  createdAt: string;
+  completedAt?: string;
+  downloadAvailable: boolean;
+  failureCategory?: string;
+  sanitizedErrorMessage?: string;
+}
+
 export interface CreateTemplateResponse {
   data: { template: Template; version: TemplateVersion };
 }
@@ -289,6 +306,60 @@ class ApiService {
       method: 'POST',
       body: JSON.stringify(dto),
     });
+  }
+
+  /* ------------------------------------------------------------------ */
+  // PDF generation jobs
+  /* ------------------------------------------------------------------ */
+
+  async createPdfJob(
+    documentId: string,
+    dto: { createdBy?: string },
+  ): Promise<{ jobId: string; documentId: string; status: string }> {
+    return this.request<{
+      data: { jobId: string; documentId: string; status: string };
+    }>(`/documents/${encodeURIComponent(documentId)}/pdf/jobs`, {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    }).then((res) => res.data);
+  }
+
+  async getPdfJobStatus(
+    documentId: string,
+    jobId: string,
+  ): Promise<PdfJobResponse> {
+    return this.request<{ data: PdfJobResponse }>(
+      `/documents/${encodeURIComponent(documentId)}/pdf/jobs/${encodeURIComponent(jobId)}`,
+    ).then((res) => res.data);
+  }
+
+  async getPdfDownloadUrl(
+    documentId: string,
+    opts?: { filename?: string; expirationSeconds?: number },
+  ): Promise<DownloadUrlResponse> {
+    const query = new URLSearchParams();
+    if (opts?.filename) query.set('filename', opts.filename);
+    if (opts?.expirationSeconds) query.set('expirationSeconds', String(opts.expirationSeconds));
+    const path = query.toString()
+      ? `/documents/${encodeURIComponent(documentId)}/pdf?${query.toString()}`
+      : `/documents/${encodeURIComponent(documentId)}/pdf`;
+    return this.request<{ data: DownloadUrlResponse }>(path).then((res) => res.data);
+  }
+
+  async retryPdfJob(
+    documentId: string,
+    jobId: string,
+    dto: { createdBy?: string },
+  ): Promise<{ jobId: string; documentId: string; status: string }> {
+    return this.request<{
+      data: { jobId: string; documentId: string; status: string };
+    }>(
+      `/documents/${encodeURIComponent(documentId)}/pdf/jobs/${encodeURIComponent(jobId)}/retry`,
+      {
+        method: 'POST',
+        body: JSON.stringify(dto),
+      },
+    ).then((res) => res.data);
   }
 
   /* ------------------------------------------------------------------ */
