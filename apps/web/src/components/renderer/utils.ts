@@ -1,22 +1,24 @@
 import type { BlockStyle } from '@sparelab/contracts';
 
+type Unit = 'px'|'pt'|'mm'|'in';
+const factorFor = (unit: Unit) => unit === 'pt' ? (96/72) : unit === 'mm' ? (96/25.4) : unit === 'in' ? 96 : 1;
+
 /**
  * Convert a validated `BlockStyle` record into React inline CSS properties.
- * Only whitelisted, scalar-safe values can appear in a style, so this mapping is
- * safe — no arbitrary CSS functions or URLs are possible.
+ * Numeric spatial values are interpreted in the template's unit (default px).
  */
-export function toStyle(style: BlockStyle | undefined): React.CSSProperties {
+export function toStyle(style: BlockStyle | undefined, unit: Unit = 'px'): React.CSSProperties {
   if (!style) return {};
-
+  const f = factorFor(unit);
   const css: React.CSSProperties = {};
+  const hasPos = (style as any).position === 'absolute' || (style as any).x !== undefined || (style as any).y !== undefined;
 
   for (const [key, value] of Object.entries(style)) {
     if (value === undefined || value === null) continue;
+    if (key === 'x' || key === 'y') continue;
 
     switch (key) {
-      // Numeric-ish values that may arrive as number or string.
       case 'fontSize':
-      case 'lineHeight':
       case 'letterSpacing':
       case 'padding':
       case 'paddingTop':
@@ -34,38 +36,36 @@ export function toStyle(style: BlockStyle | undefined): React.CSSProperties {
       case 'height':
       case 'maxWidth':
       case 'minWidth':
+      case 'minHeight':
       case 'gap':
-        css[key as keyof React.CSSProperties] =
-          typeof value === 'number' ? `${value}px` : (value as any);
+      case 'top':
+      case 'left':
+      case 'right':
+      case 'bottom':
+        (css as any)[key] = typeof value === 'number' ? `${value * f}px` : (value as any);
         break;
-      // Opacity is a unitless number.
+      case 'lineHeight':
+        if (typeof value === 'number') {
+          (css as any).lineHeight = value > 10 ? `${value * f}px` : value;
+        } else {
+          (css as any).lineHeight = value as any;
+        }
+        break;
       case 'opacity':
         css.opacity = typeof value === 'number' ? value : Number(value) || undefined;
         break;
-      // fontWeight may be a number or a string keyword.
       case 'fontWeight':
         css.fontWeight = (value as any);
         break;
-      // Boolean-ish toggles.
-      case 'display':
-      case 'flexDirection':
-      case 'justifyContent':
-      case 'alignItems':
-      case 'textAlign':
-      case 'textDecoration':
-      case 'fontStyle':
-      case 'borderStyle':
-      case 'border':
-      case 'pageBreakBefore':
-      case 'pageBreakAfter':
-        css[key as keyof React.CSSProperties] = value as any;
-        break;
-      // Colors, backgroundColor, color, fontFamily, borderColor accept strings.
       default:
-        css[key as keyof React.CSSProperties] = value as any;
+        (css as any)[key] = value as any;
         break;
     }
   }
-
+  if (hasPos) {
+    if ((style as any).position === undefined) (css as any).position = 'absolute';
+    if (typeof (style as any).x === 'number') (css as any).left = `${(style as any).x * f}px`;
+    if (typeof (style as any).y === 'number') (css as any).top = `${(style as any).y * f}px`;
+  }
   return css;
 }

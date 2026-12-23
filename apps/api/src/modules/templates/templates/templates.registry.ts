@@ -7,6 +7,7 @@ import { PROFORMA_INVOICE } from './proforma-invoice.template';
 import { PURCHASE_ORDER } from './purchase-order.template';
 import { QUOTATION } from './quotation.template';
 import { TAX_INVOICE } from './tax-invoice.template';
+import { PRECISION_QUOTATION } from './precision-quotation.template';
 
 /**
  * Registry of the five built-in automotive document templates seeded into the
@@ -51,6 +52,10 @@ export const AUTOMOTIVE_TEMPLATES: AutomotiveTemplate[] = [
   {
     id: '11111111-1111-1111-1111-111111111005',
     ...DELIVERY_CHALLAN,
+  },
+  {
+    id: '11111111-1111-1111-1111-111111111006',
+    ...PRECISION_QUOTATION,
   },
 ];
 

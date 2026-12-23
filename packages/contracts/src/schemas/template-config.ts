@@ -69,6 +69,7 @@ const stylePropertySchema = z.enum([
   'height',
   'maxWidth',
   'minWidth',
+  'minHeight',
   'display',
   'flexDirection',
   'justifyContent',
@@ -77,6 +78,18 @@ const stylePropertySchema = z.enum([
   'opacity',
   'pageBreakBefore',
   'pageBreakAfter',
+  'position',
+  'x',
+  'y',
+  'top',
+  'left',
+  'right',
+  'bottom',
+  'zIndex',
+  'verticalAlign',
+  'whiteSpace',
+  'overflow',
+  'wordBreak',
 ]);
 
 const safeStyleValueSchema = z.union([
@@ -172,14 +185,57 @@ export const TableColumnSchema = z.object({
   id: idSchema,
   header: safeTextSchema,
   key: dataPathSchema,
+  width: z.union([z.number().positive().finite(), z.string().max(20)]).optional(),
+  align: z.enum(['left', 'center', 'right']).optional(),
+  headerAlign: z.enum(['left', 'center', 'right']).optional(),
+  format: z.enum(['text', 'number', 'money', 'percent']).optional(),
 });
 export type TableColumn = z.infer<typeof TableColumnSchema>;
+
+export const TableHeaderCellSchema = z.object({
+  id: idSchema.optional(),
+  label: safeTextSchema.optional(),
+  colSpan: z.number().int().min(1).max(20).optional(),
+  rowSpan: z.number().int().min(1).max(10).optional(),
+  align: z.enum(['left', 'center', 'right']).optional(),
+  style: BlockStyleSchema,
+});
+export type TableHeaderCell = z.infer<typeof TableHeaderCellSchema>;
+
+export const TableHeaderRowSchema = z.object({
+  id: idSchema.optional(),
+  height: z.number().positive().finite().optional(),
+  cells: z.array(TableHeaderCellSchema).min(1),
+});
+export type TableHeaderRow = z.infer<typeof TableHeaderRowSchema>;
+
+export const TableSummaryCellSchema = z.object({
+  id: idSchema.optional(),
+  value: safeTextSchema.optional(),
+  binding: BindingSchema.optional(),
+  colSpan: z.number().int().min(1).max(20).optional(),
+  align: z.enum(['left', 'center', 'right']).optional(),
+  style: BlockStyleSchema,
+});
+export type TableSummaryCell = z.infer<typeof TableSummaryCellSchema>;
+
+export const TableSummaryRowSchema = z.object({
+  id: idSchema.optional(),
+  height: z.number().positive().finite().optional(),
+  cells: z.array(TableSummaryCellSchema).min(1),
+});
+export type TableSummaryRow = z.infer<typeof TableSummaryRowSchema>;
 
 export const TableBlockSchema = BaseBlockSchema.extend({
   type: z.literal('table'),
   columns: z.array(TableColumnSchema).min(1, 'A table must have at least one column'),
-  rows: z.array(z.array(safeTextSchema)).min(1, 'A table must have at least one row'),
+  rows: z.array(z.array(safeTextSchema)).default([]),
   repeat: BindingSchema.optional(),
+  headerRows: z.array(TableHeaderRowSchema).optional(),
+  summaryRows: z.array(TableSummaryRowSchema).optional(),
+  emptyStateText: safeTextSchema.optional(),
+  showHeader: z.boolean().optional(),
+  rowHeight: z.number().positive().finite().optional(),
 });
 export type TableBlock = z.infer<typeof TableBlockSchema>;
 
@@ -194,14 +250,32 @@ export const SpacerBlockSchema = BaseBlockSchema.extend({
 });
 export type SpacerBlock = z.infer<typeof SpacerBlockSchema>;
 
-export const BlockSchema = z.discriminatedUnion('type', [
-  TextBlockSchema,
-  ImageBlockSchema,
-  TableBlockSchema,
-  DividerBlockSchema,
-  SpacerBlockSchema,
-]);
-export type Block = z.infer<typeof BlockSchema>;
+export const ContainerBlockSchema: z.ZodType<any> = BaseBlockSchema.extend({
+  type: z.literal('container'),
+  layout: z.enum(['stack', 'row', 'columns']).default('stack'),
+  columns: z.number().int().min(1).max(4).optional(),
+  columnWidths: z.array(z.number().positive().finite()).max(4).optional(),
+  gap: z.number().nonnegative().finite().optional(),
+  children: z.lazy(() => z.array(BlockSchema).min(1)),
+});
+
+export const BlockSchema: z.ZodType<any> = z.lazy(() =>
+  z.union([
+    TextBlockSchema,
+    ImageBlockSchema,
+    TableBlockSchema,
+    DividerBlockSchema,
+    SpacerBlockSchema,
+    ContainerBlockSchema,
+  ]),
+);
+export type Block =
+  | TextBlock
+  | ImageBlock
+  | TableBlock
+  | DividerBlock
+  | SpacerBlock
+  | { id:string; type:'container'; visible?:boolean; visibleWhen?:VisibilityCondition; style?:BlockStyle; layout?:'stack'|'row'|'columns'; columns?:number; columnWidths?:number[]; gap?:number; children: Block[] };
 
 export const SectionSchema = z.object({
   id: idSchema,
@@ -214,8 +288,11 @@ export const SectionSchema = z.object({
 export type Section = z.infer<typeof SectionSchema>;
 
 export const PageSettingsSchema = z.object({
-  size: z.enum(['A4', 'A3', 'A5', 'Letter', 'Legal']).default('A4'),
+  size: z.enum(['A4', 'A3', 'A5', 'Letter', 'Legal', 'Custom']).default('A4'),
   orientation: z.enum(['portrait', 'landscape']).default('portrait'),
+  width: z.number().positive().finite().optional(),
+  height: z.number().positive().finite().optional(),
+  unit: z.enum(['pt', 'mm', 'in', 'px']).optional(),
   margins: z
     .object({
       top: z.number().nonnegative().finite().default(20),
@@ -233,6 +310,26 @@ export const HeaderFooterSchema = z.object({
 });
 export type HeaderFooter = z.infer<typeof HeaderFooterSchema>;
 
+const fieldKeySchema = z
+  .string()
+  .regex(/^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$/, 'Invalid field key')
+  .refine((value) => !['__proto__', 'constructor', 'prototype'].includes(value), {
+    message: 'Unsafe field key',
+  });
+
+export const TemplateFieldSchema = z.object({
+  id: idSchema,
+  label: z.string().min(1).max(200),
+  key: fieldKeySchema,
+  type: z.enum(['text', 'multiline', 'number', 'currency', 'date', 'boolean', 'dropdown', 'image']),
+  required: z.boolean().optional(),
+  placeholder: safeTextSchema.optional(),
+  description: safeTextSchema.optional(),
+  defaultValue: jsonValueSchema.optional(),
+  options: z.array(z.object({ label: z.string().min(1).max(200), value: z.string().min(1).max(200) })).optional(),
+});
+export type TemplateField = z.infer<typeof TemplateFieldSchema>;
+
 /**
  * Template configuration JSON schema (version 1).
  *
@@ -245,6 +342,10 @@ export const TemplateConfigurationSchema = z.object({
   sections: z.array(SectionSchema).min(1, 'A template must have at least one section'),
   header: HeaderFooterSchema.optional(),
   footer: HeaderFooterSchema.optional(),
+  // Optional user-defined field metadata used to render a data-entry form.
+  // Field values are stored in GeneratedDocument.data, not in the template.
+  fields: z.array(TemplateFieldSchema).optional(),
+  sampleData: z.record(z.string(), jsonValueSchema).optional(),
 });
 export type TemplateConfiguration = z.infer<typeof TemplateConfigurationSchema>;
 

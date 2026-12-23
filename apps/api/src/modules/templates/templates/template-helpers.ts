@@ -98,19 +98,19 @@ export function labelValuePair(
 /** Common column set for automotive item tables. */
 export function itemTableColumns(): TableColumn[] {
   return [
-    { id: 'col-sl', header: 'Sl. No.', key: 'slNo' },
-    { id: 'col-part', header: 'Part No. / SKU', key: 'partNumber' },
-    { id: 'col-desc', header: 'Description', key: 'description' },
-    { id: 'col-hsn', header: 'HSN/SAC', key: 'hsnSac' },
-    { id: 'col-qty', header: 'Qty', key: 'quantity' },
-    { id: 'col-unit', header: 'Unit', key: 'unit' },
-    { id: 'col-rate', header: 'Rate', key: 'rate' },
-    { id: 'col-disc', header: 'Discount', key: 'discount' },
-    { id: 'col-taxable', header: 'Taxable Amount', key: 'taxableAmount' },
-    { id: 'col-gst', header: 'GST %', key: 'gstPercent' },
-    { id: 'col-tax', header: 'Tax Amount', key: 'taxAmount' },
-    { id: 'col-total', header: 'Total Amount', key: 'totalAmount' },
-  ];
+    { id: 'col-sl', header: 'Sl No.', key: 'slNo', width: 4 },
+    { id: 'col-part', header: 'Part No. / SKU', key: 'partNumber', width: 10 },
+    { id: 'col-desc', header: 'Description', key: 'description', width: 20 },
+    { id: 'col-hsn', header: 'HSN/SAC', key: 'hsnSac', width: 9 },
+    { id: 'col-qty', header: 'Qty', key: 'quantity', width: 5 },
+    { id: 'col-unit', header: 'Unit', key: 'unit', width: 5 },
+    { id: 'col-rate', header: 'Rate', key: 'rate', width: 9 },
+    { id: 'col-disc', header: 'Discount', key: 'discount', width: 7 },
+    { id: 'col-taxable', header: 'Taxable Amount', key: 'taxableAmount', width: 9 },
+    { id: 'col-gst', header: 'GST %', key: 'gstPercent', width: 5 },
+    { id: 'col-tax', header: 'Tax Amount', key: 'taxAmount', width: 8 },
+    { id: 'col-total', header: 'Total Amount', key: 'totalAmount', width: 9 },
+  ] as any;
 }
 
 /** Style presets used across templates. */

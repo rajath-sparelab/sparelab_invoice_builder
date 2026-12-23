@@ -159,6 +159,25 @@ export default function TemplateDetailPage() {
     }
   };
 
+  const handleDuplicateTemplate = async () => {
+    if (!template?.currentVersion) return;
+    setVersionError(null);
+    setVersionLoading(true);
+    try {
+      const res = await apiService.createTemplate({
+        name: `${template.name} (Copy)`,
+        description: template.description ?? undefined,
+        documentType: template.documentType,
+        configuration: template.currentVersion.configuration as any,
+      });
+      router.push(`/templates/${res.data.template.id}/editor`);
+    } catch (err) {
+      setVersionError(err instanceof Error ? err.message : 'Failed to duplicate template.');
+    } finally {
+      setVersionLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <main className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
@@ -232,6 +251,9 @@ export default function TemplateDetailPage() {
                 variant="outline"
               >
                 All templates
+              </Button>
+              <Button variant="outline" onClick={handleDuplicateTemplate} disabled={versionLoading}>
+                {versionLoading ? 'Working…' : 'Duplicate'}
               </Button>
               <Button
                 onClick={() => router.push(`/templates/${templateId}/editor`)}

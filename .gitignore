@@ -18,3 +18,10 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 .claude
+
+# Local/generated artifacts
+*.tsbuildinfo
+apps/web/tsconfig.tsbuildinfo
+/output/
+/tmp/
+/.playwright-mcp/

@@ -16,6 +16,7 @@ interface ImageBlockProps {
     visible?: boolean;
   };
   data: DocumentData;
+  unit?: 'px'|'pt'|'mm'|'in';
 }
 
 /**
@@ -24,15 +25,15 @@ interface ImageBlockProps {
  * binding values are rendered; anything else falls back to the alt text.
  * No arbitrary HTML or `javascript:` URLs can be rendered.
  */
-export function ImageBlock({ block, data }: ImageBlockProps) {
+export function ImageBlock({ block, data, unit = 'px' }: ImageBlockProps) {
   const isBinding = /^{{\s*[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\s*}}$/.test(block.src);
   const src = isBinding ? resolveBindingText(data, block.src) : block.src;
 
   const isValidUrl =
-    typeof src === 'string' && /^https?:\/\/[^\s<>]+$/.test(src);
+    typeof src === 'string' && (/^https?:\/\/[^\s<>]+$/.test(src) || /^data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(src));
 
   return (
-    <RenderBlock block={block}>
+    <RenderBlock block={block} unit={unit}>
       <div
         style={{
           textAlign: (block.style?.textAlign ?? 'center') as
@@ -47,8 +48,8 @@ export function ImageBlock({ block, data }: ImageBlockProps) {
             style={{
               maxWidth: '100%',
               height: 'auto',
-              ...(typeof block.width === 'number' ? { width: block.width } : {}),
-              ...(typeof block.height === 'number' ? { height: block.height } : {}),
+              ...(typeof block.width === 'number' ? { width: block.width * (unit==='pt'?(96/72):unit==='mm'?(96/25.4):unit==='in'?96:1) } : {}),
+              ...(typeof block.height === 'number' ? { height: block.height * (unit==='pt'?(96/72):unit==='mm'?(96/25.4):unit==='in'?96:1) } : {}),
             }}
           />
         ) : (

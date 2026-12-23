@@ -48,6 +48,22 @@ describe('Amount in words (Indian currency)', () => {
     expect(amountInWords(fromString('17.00'))).toBe('Seventeen Rupees Only.');
   });
 
+  it('handles requested regression cases', () => {
+    expect(amountInWords(fromString('0'))).toBe('Zero Rupees Only.');
+    expect(amountInWords(fromString('10'))).toBe('Ten Rupees Only.');
+    expect(amountInWords(fromString('19'))).toBe('Nineteen Rupees Only.');
+    expect(amountInWords(fromString('21'))).toBe('Twenty-One Rupees Only.');
+    expect(amountInWords(fromString('100'))).toBe('One Hundred Rupees Only.');
+    expect(amountInWords(fromString('999'))).toBe('Nine Hundred Ninety-Nine Rupees Only.');
+    expect(amountInWords(fromString('1000'))).toBe('One Thousand Rupees Only.');
+    expect(amountInWords(fromString('10000'))).toBe('Ten Thousand Rupees Only.');
+    expect(amountInWords(fromString('10738'))).toBe('Ten Thousand Seven Hundred Thirty-Eight Rupees Only.');
+    expect(amountInWords(fromString('99999'))).toBe('Ninety-Nine Thousand Nine Hundred Ninety-Nine Rupees Only.');
+    expect(amountInWords(fromString('100000'))).toBe('One Lakh Rupees Only.');
+    expect(amountInWords(fromString('10000000'))).toBe('One Crore Rupees Only.');
+    expect(amountInWords(fromString('24756.40'))).toBe('Twenty-Four Thousand Seven Hundred Fifty-Six Rupees and Forty Paise Only.');
+  });
+
   it('rounds to 2 decimals before conversion', () => {
     expect(amountInWords(fromString('1.235'))).toBe(
       'One Rupees and Twenty-Four Paise Only.',

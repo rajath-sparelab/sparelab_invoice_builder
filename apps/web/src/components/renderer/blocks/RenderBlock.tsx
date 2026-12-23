@@ -11,6 +11,7 @@ interface RenderBlockProps {
     visible?: boolean;
   };
   children: React.ReactNode;
+  unit?: 'px'|'pt'|'mm'|'in';
 }
 
 /**
@@ -20,6 +21,7 @@ interface RenderBlockProps {
 export function RenderBlock({
   block,
   children,
+  unit = 'px',
 }: RenderBlockProps): React.ReactNode {
   if (block.visible === false) return null;
   if (!children) return null;
@@ -31,7 +33,7 @@ export function RenderBlock({
         block.style?.pageBreakBefore === 'always' && 'break-before-page',
         block.style?.pageBreakAfter === 'always' && 'break-after-page',
       )}
-      style={toStyle(block.style)}
+      style={toStyle(block.style as any, unit)}
     >
       {children}
     </div>

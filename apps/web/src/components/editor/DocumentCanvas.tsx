@@ -21,7 +21,8 @@ import { BlockRenderer } from './BlockRenderer';
 
 interface BlockItem {
   id: string;
-  type: 'text' | 'image' | 'table' | 'divider' | 'spacer';
+  type: 'text' | 'image' | 'table' | 'divider' | 'spacer' | 'container';
+  children?: BlockItem[]; layout?: string; layoutColumns?: number; columnWidths?: number[]; gap?: number;
   content?: string;
   binding?: string;
   src?: string;
@@ -52,6 +53,8 @@ interface DocumentCanvasProps {
   onDuplicateBlock: (sectionId: string, blockId: string) => void;
   onAddSection: () => void;
   onDeleteSection: (sectionId: string) => void;
+  onDuplicateSection?: (sectionId: string) => void;
+  onRenameSection?: (sectionId: string, name: string) => void;
   onSectionReorder: (activeId: string, overId: string | null) => void;
   onBlockReorder: (sectionId: string, activeId: string, overId: string | null) => void;
 }
@@ -72,6 +75,8 @@ interface SortableSectionProps {
   onSelect: () => void;
   onSelectBlock: (blockId: string) => void;
   onDelete: (sectionId: string) => void;
+  onDuplicate?: (sectionId: string) => void;
+  onRename?: (sectionId: string, name: string) => void;
   onDeleteBlock: (sectionId: string, blockId: string) => void;
   onDuplicateBlock: (sectionId: string, blockId: string) => void;
 }
@@ -161,6 +166,8 @@ function SortableSection({
   onSelect,
   onSelectBlock,
   onDelete,
+  onDuplicate,
+  onRename,
   onDeleteBlock,
   onDuplicateBlock,
 }: SortableSectionProps) {
@@ -202,29 +209,17 @@ function SortableSection({
             </svg>
           </span>
           <Layout className="size-4 shrink-0 text-muted-foreground" />
-          <button
-            type="button"
+          <input
+            value={section.name}
+            onChange={(e)=>onRename?.(section.id, e.target.value)}
             onClick={onSelect}
-            className={cn(
-              'truncate text-xs font-medium',
-              selected ? 'text-primary' : 'text-foreground',
-            )}
-          >
-            {section.name}
-          </button>
+            className={cn('h-7 min-w-0 flex-1 rounded border bg-background px-2 text-xs font-medium', selected ? 'text-primary border-primary/40' : 'text-foreground')}
+          />
         </div>
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={(event) => {
-            event.stopPropagation();
-            onDelete(section.id);
-          }}
-          aria-label="Delete section"
-          className="size-7 text-destructive hover:bg-destructive/10"
-        >
-          <Trash2 className="size-3" />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button size="icon" variant="ghost" onClick={(e)=>{e.stopPropagation(); onDuplicate?.(section.id);}} aria-label="Duplicate section" className="size-7"><CopyIcon className="size-3" /></Button>
+          <Button size="icon" variant="ghost" onClick={(e)=>{e.stopPropagation(); onDelete(section.id);}} aria-label="Delete section" className="size-7 text-destructive hover:bg-destructive/10"><Trash2 className="size-3" /></Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-3 p-3">
         <button

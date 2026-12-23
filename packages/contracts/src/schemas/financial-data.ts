@@ -111,6 +111,7 @@ export const FinancialLineItemInputSchema = z
     pricingBasis: PricingBasisSchema.default('TAX_EXCLUSIVE'),
     taxTreatment: TaxTreatmentSchema.default('STANDARD'),
     reverseCharge: z.boolean().default(false),
+    customFields: documentDataSchema.optional(),
   })
   .strict()
   .refine(
@@ -172,6 +173,7 @@ export const FinancialLineItemOutputSchema = z
     sgst: z.number().finite(),
     igst: z.number().finite(),
     lineTotal: z.number().finite(),
+    customFields: documentDataSchema.optional(),
   })
   .strict();
 export type FinancialLineItemOutput = z.infer<typeof FinancialLineItemOutputSchema>;
@@ -242,6 +244,7 @@ export const FinancialDocumentInputSchema = z
       .default([]),
 
     roundingAdjustment: z.number().finite().default(0),
+    customFields: documentDataSchema.optional(),
   })
   .strict();
 export type FinancialDocumentInput = z.infer<typeof FinancialDocumentInputSchema>;
@@ -312,6 +315,7 @@ export const FinancialDocumentOutputSchema = z
     // Metadata
     taxTreatmentSummary: z.string(),
     calculatedAt: z.string().datetime(),
+    customFields: documentDataSchema.optional(),
   })
   .strict();
 export type FinancialDocumentOutput = z.infer<typeof FinancialDocumentOutputSchema>;

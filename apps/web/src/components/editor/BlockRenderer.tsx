@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 interface BlockRendererProps {
   block: {
     id: string;
-    type: 'text' | 'image' | 'table' | 'divider' | 'spacer';
+    type: 'text' | 'image' | 'table' | 'divider' | 'spacer' | 'container';
     content?: string;
     binding?: string;
     src?: string;
@@ -95,6 +95,9 @@ export function BlockRenderer({
       )}
       {block.type === 'spacer' && (
         <div className="h-4 w-full bg-transparent" />
+      )}
+      {block.type === 'container' && (
+        <div className="rounded-lg border border-dashed p-2 text-xs text-muted-foreground">Layout container ({(block as any).layout || 'columns'})</div>
       )}
     </div>
   );

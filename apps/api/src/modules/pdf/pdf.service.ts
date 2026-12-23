@@ -96,11 +96,22 @@ export class PdfService {
   }
 
   private async getBrowser(): Promise<PuppeteerBrowser> {
-    if (this.browser) return this.browser;
-    if (this.launchPromise) return this.launchPromise;
-
-    this.launchPromise = this.launchBrowser();
+    if (this.browser?.connected) return this.browser;
+    this.browser = null;
+    if (!this.launchPromise) {
+      this.launchPromise = this.launchBrowser().finally(() => {
+        this.launchPromise = null;
+      });
+    }
     this.browser = await this.launchPromise;
+    const browserAny = this.browser as any;
+    if (browserAny && typeof browserAny.on === 'function') {
+      browserAny.on('disconnected', () => {
+        if (this.browser && !(this.browser as any).connected) {
+          this.browser = null;
+        }
+      });
+    }
     return this.browser;
   }
 
@@ -128,26 +139,71 @@ export class PdfService {
     return browser;
   }
 
+  private async resetBrowser(): Promise<void> {
+    const browser = this.browser;
+    this.browser = null;
+    this.launchPromise = null;
+    if (browser) {
+      try {
+        await browser.close();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
   private async htmlToPdf(html: string): Promise<Buffer> {
+    try {
+      return await this.renderOnce(html);
+    } catch (error) {
+      const msg = (error as Error)?.message ?? String(error);
+      if (this.isConnectionError(msg)) {
+        this.logger.warn(`Puppeteer connection lost; restarting browser and retrying once: ${msg}`);
+        await this.resetBrowser();
+        try {
+          return await this.renderOnce(html);
+        } catch (retryError) {
+          const retryMsg = (retryError as Error)?.message ?? String(retryError);
+          this.logger.error(`PDF generation failed after retry: ${retryMsg}`);
+          throw new InternalServerErrorException('Failed to generate PDF');
+        }
+      }
+      this.logger.error(`PDF generation failed: ${msg}`);
+      throw new InternalServerErrorException('Failed to generate PDF');
+    }
+  }
+
+  private isConnectionError(message: string): boolean {
+    return /Connection closed|Target closed|Protocol error|Navigation failed because browser has disconnected/i.test(
+      message,
+    );
+  }
+
+  private async renderOnce(html: string): Promise<Buffer> {
     let page: PuppeteerPage | null = null;
     try {
       const browser = await this.getBrowser();
       page = await browser.newPage();
+      if (typeof (page as any).setDefaultTimeout === 'function') {
+        (page as any).setDefaultTimeout(DEFAULT_TIMEOUT_MS);
+      }
 
-      await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 2 });
-      await page.setContent(html, { waitUntil: 'load' });
+      await page.setViewport({ width: 816, height: 1056, deviceScaleFactor: 1 });
+      await page.setContent(html, { waitUntil: 'load', timeout: DEFAULT_TIMEOUT_MS } as any);
+      try {
+        await page.evaluateHandle('document.fonts && document.fonts.ready');
+      } catch {
+        // ignore font readiness issues
+      }
 
       const pdfBuffer = await page.pdf({
-        format: 'A4',
         printBackground: true,
         margin: { top: '0px', right: '0px', bottom: '0px', left: '0px' },
         preferCSSPageSize: true,
-      });
+        timeout: DEFAULT_TIMEOUT_MS,
+      } as any);
 
       return Buffer.from(pdfBuffer);
-    } catch (error) {
-      this.logger.error(`PDF generation failed: ${(error as Error).message}`);
-      throw new InternalServerErrorException('Failed to generate PDF');
     } finally {
       if (page) {
         try {
@@ -160,13 +216,7 @@ export class PdfService {
   }
 
   async onModuleDestroy() {
-    if (this.browser) {
-      try {
-        await this.browser.close();
-        this.logger.log('Puppeteer browser closed');
-      } catch {
-        // ignore
-      }
-    }
+    await this.resetBrowser();
+    this.logger.log('Puppeteer browser closed');
   }
 }

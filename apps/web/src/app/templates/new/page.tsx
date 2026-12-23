@@ -17,6 +17,7 @@ export default function NewTemplatePage() {
     description: '',
     documentType: '',
   });
+  const [startMode, setStartMode] = useState<'default'|'blank'>('default');
   const [errors, setErrors] = useState<Partial<Record<keyof CreateTemplateFormValues, string>>>(
     {},
   );
@@ -45,11 +46,14 @@ export default function NewTemplatePage() {
 
     setLoading(true);
     try {
+      const configuration = startMode==='blank'
+        ? { ...DEFAULT_CONFIG, sections: [{ id: 'section-1', name: 'Main', blocks: [], style: {}, visible: true }], header: { blocks: [], style: {} }, footer: { blocks: [], style: {} }, fields: [], sampleData: {} }
+        : DEFAULT_CONFIG;
       const response = await apiService.createTemplate({
         name: values.name.trim(),
         description: (values.description ?? '').trim() || undefined,
         documentType: values.documentType,
-        configuration: DEFAULT_CONFIG,
+        configuration: configuration as any,
       });
       router.push(`/templates/${response.data.template.id}`);
     } catch (err) {
@@ -135,6 +139,14 @@ export default function NewTemplatePage() {
               {errors.documentType && (
                 <p className="text-xs text-destructive">{errors.documentType}</p>
               )}
+            </div>
+
+            <div className="col-span-full space-y-1">
+              <label className="text-sm font-medium text-foreground">Start from</label>
+              <select className="h-10 px-3 text-sm border border-input rounded-lg bg-background" value={startMode} onChange={(e)=>setStartMode(e.target.value as any)}>
+                <option value="default">Default starter layout</option>
+                <option value="blank">Blank template</option>
+              </select>
             </div>
 
             {submitError && (

@@ -67,17 +67,19 @@ function underThousand(n: number): string {
     words.push(`${UNITS[hundreds]} Hundred`);
   }
 
-  if (remainder >= 20) {
-    const tens = Math.floor(remainder / 10);
-    const ones = remainder % 10;
-    words.push(TENS[tens] + (ones > 0 ? ` ${UNITS[ones]}` : ''));
-  } else if (remainder >= 10) {
-    words.push(TEENS[remainder - 10]);
-  } else if (remainder > 0) {
-    words.push(UNITS[remainder]);
+  if (remainder > 0) {
+    words.push(twoDigitWords(remainder));
   }
 
   return words.join(' ');
+}
+
+function twoDigitWords(n: number): string {
+  if (n < 10) return UNITS[n];
+  if (n < 20) return TEENS[n - 10];
+  const tens = Math.floor(n / 10);
+  const ones = n % 10;
+  return TENS[tens] + (ones > 0 ? `-${UNITS[ones]}` : '');
 }
 
 /** Convert a non-negative whole number (up to 99 crores...) to Indian words. */
@@ -86,57 +88,27 @@ function wholeNumberWords(n: number): string {
 
   const parts: string[] = [];
 
-  // Crores: top pair of digits (up to 99 crores).
+  // Crores.
   const crores = Math.floor(n / 10000000);
   const remainder = n % 10000000;
-
   if (crores > 0) {
-    const croreLabel = crores === 1 ? 'Crore' : 'Crores';
-    if (crores >= 100) {
-      parts.push(underThousand(crores) + ' ' + croreLabel);
-    } else if (crores >= 20 || crores >= 10) {
-      // two-digit crore value
-      const tens = Math.floor(crores / 10);
-      const ones = crores % 10;
-      parts.push(
-        TENS[tens] + (ones > 0 ? ` ${UNITS[ones]}` : '') + ' ' + croreLabel,
-      );
-    } else {
-      parts.push(`${UNITS[crores]} ${croreLabel}`);
-    }
+    const label = crores === 1 ? 'Crore' : 'Crores';
+    parts.push(`${crores >= 100 ? underThousand(crores) : twoDigitWords(crores)} ${label}`);
   }
 
-  // Lakhs: next pair (up to 99 lakhs).
+  // Lakhs.
   const lakhs = Math.floor(remainder / 100000);
   const afterLakhs = remainder % 100000;
-
   if (lakhs > 0) {
-    const lakhLabel = lakhs === 1 ? 'Lakh' : 'Lakhs';
-    if (lakhs >= 20 || lakhs >= 10) {
-      const tens = Math.floor(lakhs / 10);
-      const ones = lakhs % 10;
-      parts.push(
-        TENS[tens] + (ones > 0 ? ` ${UNITS[ones]}` : '') + ' ' + lakhLabel,
-      );
-    } else {
-      parts.push(`${UNITS[lakhs]} ${lakhLabel}`);
-    }
+    const label = lakhs === 1 ? 'Lakh' : 'Lakhs';
+    parts.push(`${twoDigitWords(lakhs)} ${label}`);
   }
 
-  // Thousands: next pair (up to 99 thousand).
+  // Thousands.
   const thousands = Math.floor(afterLakhs / 1000);
   const afterThousands = afterLakhs % 1000;
-
   if (thousands > 0) {
-    if (thousands >= 20 || thousands >= 10) {
-      const tens = Math.floor(thousands / 10);
-      const ones = thousands % 10;
-      parts.push(
-        TENS[tens] + (ones > 0 ? ` ${UNITS[ones]}` : '') + ' Thousand',
-      );
-    } else {
-      parts.push(`${UNITS[thousands]} Thousand`);
-    }
+    parts.push(`${twoDigitWords(thousands)} Thousand`);
   }
 
   // Hundreds/tens/ones (up to 999).

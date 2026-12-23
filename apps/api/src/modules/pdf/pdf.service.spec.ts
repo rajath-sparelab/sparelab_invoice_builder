@@ -74,7 +74,7 @@ describe('PdfService', () => {
     expect(mockBrowser.newPage).toHaveBeenCalled();
     expect(mockPage.setContent).toHaveBeenCalledWith(
       expect.stringContaining('Invoice'),
-      { waitUntil: 'load' },
+      { waitUntil: 'load', timeout: 30000 },
     );
     expect(mockPage.pdf).toHaveBeenCalled();
     expect(result.pdf).toBeInstanceOf(Buffer);

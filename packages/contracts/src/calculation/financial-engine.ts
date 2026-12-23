@@ -150,7 +150,7 @@ export function calculateDocumentFinancials(
     determination,
   );
 
-  return {
+  const result: FinancialDocumentOutput & Record<string, unknown> = {
     documentType: input.documentType,
     documentNumber: undefined,
     currency: input.currency,
@@ -202,6 +202,12 @@ export function calculateDocumentFinancials(
     taxTreatmentSummary,
     calculatedAt: new Date().toISOString(),
   };
+  // Preserve explicitly namespaced custom data without allowing override of
+  // authoritative calculated fields.
+  if (input.customFields && typeof input.customFields === 'object') {
+    (result as any).customFields = input.customFields;
+  }
+  return result;
 }
 
 /** Compute a single line item with full precision. */
@@ -296,8 +302,8 @@ function computeAdditionalCharge(
   };
 }
 
-function lineItemToOutput(c: ComputedLineItem): FinancialLineItemOutput {
-  return {
+function lineItemToOutput(c: ComputedLineItem): FinancialLineItemOutput & Record<string, unknown> {
+  const out: FinancialLineItemOutput & Record<string, unknown> = {
     itemId: c.input.itemId,
     partNumber: c.input.partNumber,
     description: c.input.description,
@@ -320,6 +326,10 @@ function lineItemToOutput(c: ComputedLineItem): FinancialLineItemOutput {
     igst: toNumber(c.igst),
     lineTotal: toNumber(c.lineTotal),
   };
+  if ((c.input as any).customFields && typeof (c.input as any).customFields === 'object') {
+    (out as any).customFields = (c.input as any).customFields;
+  }
+  return out;
 }
 
 function buildGstBreakdown(

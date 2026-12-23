@@ -116,7 +116,7 @@ describe('CalculationService (integration)', () => {
     const result = await service.calculate({
       templateVersionId: version.id,
       documentType: 'TAX_INVOICE',
-      data: baseInput,
+      data: baseInput as any,
     });
 
     expect(result.data.grandTotal).toBe(1062);

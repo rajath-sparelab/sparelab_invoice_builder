@@ -3,8 +3,10 @@ export type { HealthCheckResponse } from './types/health';
 
 export {
   type TemplateConfiguration,
+  type TemplateField,
   validateTemplateConfiguration,
   templateConfigurationSchema,
+  TemplateFieldSchema,
 } from './schemas/template-config';
 export type { TemplateDocumentType } from './schemas/template-config';
 export { TemplateDocumentTypeSchema } from './schemas/template-config';
@@ -41,34 +43,22 @@ export {
 export { evaluateVisibility } from './renderer/visibility';
 export {
   PAGE_SIZES,
+  PAGE_SIZES_PT,
   DEFAULT_MARGINS,
   contentBox,
+  resolvePageLayout,
+  toPx,
+  toPt,
+  PT_TO_PX,
   type PageSize,
   type PageSizeName,
+  type PageUnit,
+  type PageLayoutInput,
 } from './renderer/layout';
 export { renderDocumentHtml } from './renderer/html';
 export { blockToStyle } from './renderer/block-styles';
 
-export {
-  PdfJobStatusSchema,
-  type PdfJobStatus,
-  PdfGenerationRequestedEventSchema,
-  type PdfGenerationRequestedEvent,
-  PdfGenerationFailedEventSchema,
-  type PdfGenerationFailedEvent,
-  DocumentArtifactSchema,
-  type DocumentArtifact,
-  CreatePdfJobRequestSchema,
-  type CreatePdfJobRequest,
-  PdfJobResponseSchema,
-  type PdfJobResponse,
-  DocumentArtifactResponseSchema,
-  type DocumentArtifactResponse,
-  DownloadUrlResponseSchema,
-  type DownloadUrlResponse,
-  RetryPdfJobResponseSchema,
-  type RetryPdfJobResponse,
-} from './schemas/pdf-generation';
+export type { Binding } from './schemas/template-config';
 
 export {
   type CreateTemplateRequest,
@@ -117,6 +107,12 @@ export {
   DISPLAY_SCALE,
 } from './calculation/decimal';
 export { calculateDocumentFinancials } from './calculation/financial-engine';
+export {
+  mapPrecisionLineItem,
+  normalizePrecisionItemInput,
+  type PrecisionLineItemMapping,
+  type PrecisionItemInput,
+} from './calculation/field-mapping';
 export {
   determineGstTreatment,
   calculateLineItemGst,

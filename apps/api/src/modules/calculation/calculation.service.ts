@@ -245,7 +245,14 @@ export class CalculationService {
     if (!data || typeof data !== 'object') {
       throw new BadRequestException('Document data is not a valid object');
     }
-    return data as FinancialDocumentInput;
+    try {
+      return validateFinancialDocumentInput(data) as FinancialDocumentInput;
+    } catch (error) {
+      throw new BadRequestException({
+        message: 'Invalid financial document input',
+        errors: this.extractZodIssues(error),
+      });
+    }
   }
 
   private extractZodIssues(error: unknown): Array<{ path: string; message: string }> {
